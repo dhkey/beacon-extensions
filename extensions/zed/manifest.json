@@ -1,0 +1,17 @@
+{
+  "id": "zed",
+  "name": "Zed",
+  "description": "Open recent Zed projects.",
+  "version": "1.0.0",
+  "author": "beacon-macos",
+  "icon": { "app": "dev.zed.Zed" },
+  "main": "main.js",
+  "commands": [
+    {
+      "id": "open-recent-project",
+      "title": "Open Recent Project",
+      "subtitle": "Zed",
+      "placeholder": "Search recent projects"
+    }
+  ]
+}
