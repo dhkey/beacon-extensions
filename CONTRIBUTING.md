@@ -30,7 +30,11 @@ extensions/vscode/
       "subtitle": "Visual Studio Code",
       "placeholder": "Search recent projects"
     }
-  ]
+  ],
+  "permissions": {
+    "read": ["~/Library/Application Support/Code/User/globalStorage/state.vscdb"],
+    "applications": ["com.microsoft.VSCode"]
+  }
 }
 ```
 
@@ -38,11 +42,24 @@ extensions/vscode/
 | --- | --- |
 | `id` | Lowercase letters, digits, and hyphens. Must match the folder name. |
 | `name`, `description` | Shown in Beacon Settings. |
-| `version` | Dotted version, such as `1.2.0`. Beacon offers an update when `catalog.json` lists a newer one. |
+| `version` | Three numbers, such as `1.2.0`. Beacon offers an update when `catalog.json` lists a newer one. |
 | `author` | Optional. |
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
-| `main` | The script file name, in the same folder. |
+| `main` | Always `main.js`. |
 | `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. |
+| `permissions` | What the extension may read and open. See below. |
+
+### Permissions
+
+Beacon shows the permissions before the extension is installed and refuses everything else. Leave out the kinds the extension does not use.
+
+| Permission | Description |
+| --- | --- |
+| `read` | Files, or folders with everything in them, inside `~/Library/Application Support/<application>/`. Name the exact file when you can. The data of browsers, password managers, wallets, and messengers cannot be read. |
+| `applications` | Bundle identifiers of the applications that results open paths in. Terminals and other applications that run files are not allowed. |
+| `hosts` | Hosts that results link to, such as `github.com`. Subdomains are listed separately. |
+
+[SECURITY.md](SECURITY.md) explains the reasons for these limits.
 
 ### The script
 
@@ -63,7 +80,7 @@ beacon.registerCommand("open-recent-project", () => [
 | --- | --- |
 | `title`, `subtitle` | The row text. Beacon searches both. `subtitle` is optional. |
 | `icon` | Optional, in the same format as the manifest icon. |
-| `action` | `{ "type": "open", "target": "<path or URL>", "application": "<bundle identifier>" }`. A target that starts with `/` or `~` is a path; anything else must be a URL. `application` is optional. |
+| `action` | `{ "type": "open", "target": "<path or URL>", "application": "<bundle identifier>" }`. A target that starts with `/` or `~` is a path, which opens in an application from `permissions.applications`; only a folder can leave `application` out. Anything else must be an `https` URL on a host from `permissions.hosts`, without an `application`. If one result is not allowed, the whole command fails. |
 
 Beacon keeps the order of the results until the user types, then ranks them by how well they match.
 
@@ -76,11 +93,13 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | `beacon.registerCommand(id, handler)` | Registers the handler for a command in the manifest. |
 | `beacon.homeDirectory` | The user's home directory. |
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
-| `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. |
-| `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure. |
+| `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
+| `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
 | `console.log(...)` | Writes to Beacon's standard output. |
 
-Paths may start with `~`. The usual JavaScript built-ins, such as `JSON` and `decodeURIComponent`, are available, but browser and Node.js APIs such as `fetch` and `require` are not.
+Paths may start with `~`. The usual JavaScript built-ins, such as `JSON` and `decodeURIComponent`, are available, but browser and Node.js APIs such as `fetch` and `require` are not. Beacon stops a script that runs for more than five seconds and shows at most 1,000 results.
+
+Reviewers must be able to see what a script does, so `node scripts/validate.mjs` refuses minified code, `eval`, character escapes, and other ways to hide it.
 
 ## Guidelines
 
@@ -107,11 +126,13 @@ node --test
 ## Submit an extension
 
 1. Add the extension folder under `extensions/`.
-2. Add an entry to `catalog.json` with the same `id`, `name`, `description`, `version`, and `icon` as the manifest.
+2. Run `node scripts/validate.mjs --write` to check the extension and add it to `catalog.json`. Do not edit `catalog.json` by hand.
 3. Add the extension to the table in [README.md](README.md).
 4. Open a pull request that follows the conventions below.
 
-To publish an update, raise `version` in both `manifest.json` and `catalog.json`. Installed copies update only when the catalog version is newer.
+The folder can contain only `manifest.json`, `main.js`, and `main.test.js`.
+
+To publish an update, raise `version` in `manifest.json` and run the same command. Installed copies update only when the catalog version is newer.
 
 ## Branch and commit naming
 

@@ -2,7 +2,7 @@
   "id": "zed",
   "name": "Zed",
   "description": "Open recent Zed projects.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "beacon-macos",
   "icon": { "app": "dev.zed.Zed" },
   "main": "main.js",
@@ -13,5 +13,11 @@
       "subtitle": "Zed",
       "placeholder": "Search recent projects"
     }
-  ]
+  ],
+  "permissions": {
+    "read": [
+      "~/Library/Application Support/Zed/db/0-stable/db.sqlite"
+    ],
+    "applications": ["dev.zed.Zed"]
+  }
 }

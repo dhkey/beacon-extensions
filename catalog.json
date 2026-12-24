@@ -4,15 +4,44 @@
       "id": "vscode",
       "name": "Visual Studio Code",
       "description": "Open recent Visual Studio Code projects.",
-      "version": "1.0.0",
-      "icon": { "app": "com.microsoft.VSCode" }
+      "version": "1.0.1",
+      "icon": {
+        "app": "com.microsoft.VSCode"
+      },
+      "permissions": {
+        "read": [
+          "~/Library/Application Support/Code/User/globalStorage/state.vscdb",
+          "~/Library/Application Support/Code/User/globalStorage/storage.json"
+        ],
+        "applications": [
+          "com.microsoft.VSCode"
+        ]
+      },
+      "sha256": {
+        "manifest": "51811f6042fd0456b05cb013dce110539ed2f7993a96a501429d8f614c64688f",
+        "main": "dcc61e38a1f3990586f1bfab84282aafc9ac842ef78b58c3ffbe09a57b126a38"
+      }
     },
     {
       "id": "zed",
       "name": "Zed",
       "description": "Open recent Zed projects.",
-      "version": "1.0.0",
-      "icon": { "app": "dev.zed.Zed" }
+      "version": "1.0.1",
+      "icon": {
+        "app": "dev.zed.Zed"
+      },
+      "permissions": {
+        "read": [
+          "~/Library/Application Support/Zed/db/0-stable/db.sqlite"
+        ],
+        "applications": [
+          "dev.zed.Zed"
+        ]
+      },
+      "sha256": {
+        "manifest": "0b935d7116005197c978d65e3a8b599d19de3ae7a87636631071f472ef317a61",
+        "main": "36336fea140af27e4a28ff5f6b136cf43e75d0896c744bb122450486b7b7f35b"
+      }
     }
   ]
 }
