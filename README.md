@@ -7,6 +7,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | Extension | Command | What it does |
 | --- | --- | --- |
 | [Visual Studio Code](extensions/vscode) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
+| [Zed](extensions/zed) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
 
 ## Install an extension
 
@@ -42,7 +43,8 @@ Extensions can read any file that your user account can read. Every extension in
 ```text
 catalog.json        Extensions that Beacon lists in its settings
 extensions/
-└── vscode/         One folder per extension, named after its identifier
+├── vscode/         One folder per extension, named after its identifier
+└── zed/
 CONTRIBUTING.md     How to write, test, and submit an extension
 ```
 

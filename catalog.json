@@ -6,6 +6,13 @@
       "description": "Open recent Visual Studio Code projects.",
       "version": "1.0.0",
       "icon": { "app": "com.microsoft.VSCode" }
+    },
+    {
+      "id": "zed",
+      "name": "Zed",
+      "description": "Open recent Zed projects.",
+      "version": "1.0.0",
+      "icon": { "app": "dev.zed.Zed" }
     }
   ]
 }

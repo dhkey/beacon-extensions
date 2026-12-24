@@ -98,6 +98,12 @@ Paths may start with `~`. The usual JavaScript built-ins, such as `JSON` and `de
 
 If the script throws, Beacon shows the error in place of the results. Run Beacon from Xcode to see `console.log` output in the Xcode console.
 
+Unit tests live next to the script they cover, in `extensions/<id>/main.test.js`, and run it against a stand-in for the script API. Beacon does not install them. Run them with Node.js 22.13 or later:
+
+```sh
+node --test
+```
+
 ## Submit an extension
 
 1. Add the extension folder under `extensions/`.
