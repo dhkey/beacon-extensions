@@ -32,20 +32,24 @@ Commands are regular launcher results, so you can also add them to your favorite
 
 An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads the folder from this repository and stores it in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a file, folder, or URL, optionally in a specific application. Extensions cannot access the network or run other programs.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network or run other programs.
 
 ## Security
 
-Extensions can read any file that your user account can read. Every extension in this repository is reviewed before it is merged, and Beacon installs extensions only from this repository.
+Each extension declares the files it reads, the applications it opens items in, and the sites it links to. Beacon shows this list before you install or update the extension and refuses everything else. Every change is checked automatically and reviewed before it is merged, and Beacon installs only files that match the digests in `catalog.json`.
+
+Beacon versions that do not show permissions on the Extensions page do not enforce them, so update Beacon first. [SECURITY.md](SECURITY.md) describes the limits and how to report a problem.
 
 ## Repository layout
 
 ```text
-catalog.json        Extensions that Beacon lists in its settings
+catalog.json        Extensions that Beacon lists, generated from their manifests
 extensions/
 ├── vscode/         One folder per extension, named after its identifier
 └── zed/
+scripts/            Checks for extensions and the catalog
 CONTRIBUTING.md     How to write, test, and submit an extension
+SECURITY.md         What extensions can do and how to report a problem
 ```
 
 ## Contributing

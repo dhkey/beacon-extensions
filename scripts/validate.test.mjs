@@ -1,0 +1,118 @@
+// Run with `node --test "scripts/*.test.mjs"`.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { makeCatalog, validate } from "./validate.mjs";
+
+const SCRIPT = 'beacon.registerCommand("open", () => []);\n';
+const MANIFEST = {
+  id: "sample",
+  name: "Sample",
+  description: "A sample.",
+  version: "1.0.0",
+  icon: { app: "com.example.editor" },
+  main: "main.js",
+  commands: [{ id: "open", title: "Open" }],
+  permissions: {
+    read: ["~/Library/Application Support/Sample/recent.json"],
+    applications: ["com.example.editor"],
+    hosts: ["example.com"],
+  },
+};
+
+test("accepts a valid extension", (t) => {
+  assert.deepEqual(validate(repository(t)), []);
+});
+
+test("accepts the extensions in this repository", () => {
+  assert.deepEqual(validate(path.dirname(import.meta.dirname)), []);
+});
+
+for (const [name, script] of Object.entries({
+  "eval": 'eval("1");',
+  "the Function constructor": "(() => {}).constructor('return 1')();",
+  "a computed API name": 'beacon["read" + "File"]("x");',
+  "a copy of the API": "const api = beacon;",
+  "decoded strings": "String.fromCharCode(47);",
+  "hexadecimal escapes": 'const a = "\\x2f";',
+  "unicode escapes": 'const a = "\\u002f";',
+  "a dynamic import": 'import("x");',
+  "minified code": "x;".repeat(200),
+  "a direction override": "// \u202e hidden",
+  "a zero-width character": "const a\u200b = 1;",
+  "an invisible letter": "const \u3164 = 1;",
+})) {
+  test(`refuses ${name}`, (t) => {
+    assert.notDeepEqual(validate(repository(t, { script: SCRIPT + script + "\n" })), []);
+  });
+}
+
+for (const [name, change] of Object.entries({
+  "no permissions field": { permissions: undefined },
+  "an unknown permission": { permissions: { network: true } },
+  "an unknown field": { postinstall: "x" },
+  "another folder's identifier": { id: "other" },
+  "another script": { main: "../main.js" },
+  "a loose version": { version: "1.0" },
+  "a title with a line break": { commands: [{ id: "open", title: "Open\nSafari" }] },
+  "reading the home folder": { permissions: { read: ["~"] } },
+  "reading SSH keys": { permissions: { read: ["~/.ssh/id_ed25519"] } },
+  "reading all application data": { permissions: { read: ["~/Library/Application Support/"] } },
+  "reading through ..": { permissions: { read: ["~/Library/Application Support/Sample/../Google"] } },
+  "reading a browser's data": { permissions: { read: ["~/Library/Application Support/google/Chrome"] } },
+  "reading cookies": { permissions: { read: ["~/Library/Application Support/Sample/Cookies"] } },
+  "opening files in Terminal": { permissions: { applications: ["com.apple.terminal"] } },
+  "a wildcard host": { permissions: { hosts: ["*.example.com"] } },
+  "an IP address": { permissions: { hosts: ["127.0.0.1"] } },
+})) {
+  test(`refuses ${name}`, (t) => {
+    assert.notDeepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
+  });
+}
+
+test("refuses other files, folders, and symbolic links", (t) => {
+  for (const add of [
+    (folder) => fs.writeFileSync(path.join(folder, "payload.sh"), ""),
+    (folder) => fs.mkdirSync(path.join(folder, "lib")),
+    (folder) => fs.symlinkSync("/etc/passwd", path.join(folder, "main.test.js")),
+  ]) {
+    const root = repository(t);
+    add(path.join(root, "extensions/sample"));
+    assert.equal(validate(root).length, 1);
+  }
+});
+
+test("refuses repeated manifest keys", (t) => {
+  const root = repository(t);
+  const file = path.join(root, "extensions/sample/manifest.json");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace('"name"', '"n\\u0061me": "Other", "name"'));
+  assert.match(validate(root)[0], /repeats a key/);
+});
+
+test("refuses a script that changed without its catalog digest", (t) => {
+  const root = repository(t);
+  fs.appendFileSync(path.join(root, "extensions/sample/main.js"), "// changed\n");
+  assert.match(validate(root)[0], /catalog.json/);
+});
+
+test("requires a higher version when an extension changes", (t) => {
+  const base = repository(t);
+  const change = (version) => repository(t, { script: SCRIPT + "// changed\n", manifest: { ...MANIFEST, version } });
+  assert.deepEqual(validate(repository(t), { base }), []);
+  assert.match(validate(change("1.0.0"), { base })[0], /version/);
+  assert.match(validate(change("0.9.0"), { base })[0], /version/);
+  assert.deepEqual(validate(change("1.0.1"), { base }), []);
+});
+
+function repository(t, { script = SCRIPT, manifest = MANIFEST } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "beacon-validate-"));
+  t.after(() => fs.rmSync(root, { recursive: true }));
+  const folder = path.join(root, "extensions/sample");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "main.js"), script);
+  fs.writeFileSync(path.join(folder, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  fs.writeFileSync(path.join(root, "catalog.json"), makeCatalog(root));
+  return root;
+}

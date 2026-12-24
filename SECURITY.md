@@ -1,0 +1,36 @@
+# Security
+
+## Report a problem
+
+Report a malicious extension or a way around these limits privately, through [a security advisory](https://github.com/dhkey/beacon-extensions/security/advisories/new). Do not open a public issue.
+
+## What an extension can do
+
+An extension declares its `permissions` in `manifest.json`. Beacon shows them before the extension is installed or updated and enforces them while it runs:
+
+| An extension can | Limits |
+| --- | --- |
+| Read files and SQLite databases | Only the declared paths, inside `~/Library/Application Support/<application>/`. Never the data of browsers, password managers, wallets, messengers, or Beacon. |
+| Check whether a path exists | Any path. The answer cannot leave the Mac except in a link to a declared host. |
+| Offer items that open a path | Only in a declared application, which cannot be a terminal, the Finder, or another application that runs files. Without an application, only folders. |
+| Offer items that open a link | Only `https` links to a declared host. |
+
+It cannot use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds. Nothing opens until the person chooses the item.
+
+These limits are part of Beacon versions that show an extension's permissions on the Extensions page. Older versions ignore `permissions` and let extensions read every file, so the review below is their only protection.
+
+## What protects the catalog
+
+- `scripts/validate.mjs` checks every pull request with the rules of the target branch. It refuses undeclared or excessive permissions, unexpected files, and code that hides what it does.
+- `catalog.json` holds a SHA-256 digest of every file that Beacon downloads, and Beacon refuses files that differ.
+- Every change needs the review of a code owner.
+
+The digests are in the same repository as the extensions, so they do not protect against someone who can push to `master`.
+
+## Review an extension
+
+1. Read all of `main.js`. Do not merge what you do not understand.
+2. Compare `permissions` with what the commands need. A declared host can receive everything the extension reads.
+3. For an update, look for new permissions first.
+4. Read `main.test.js` before you run it: tests run in Node.js with full access to your Mac, without any of the limits above.
+5. Treat changes to `scripts/` and `.github/` in the same pull request as an extension as suspicious, and ask for a separate one.

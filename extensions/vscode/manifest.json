@@ -2,7 +2,7 @@
   "id": "vscode",
   "name": "Visual Studio Code",
   "description": "Open recent Visual Studio Code projects.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "beacon-macos",
   "icon": { "app": "com.microsoft.VSCode" },
   "main": "main.js",
@@ -13,5 +13,12 @@
       "subtitle": "Visual Studio Code",
       "placeholder": "Search recent projects"
     }
-  ]
+  ],
+  "permissions": {
+    "read": [
+      "~/Library/Application Support/Code/User/globalStorage/state.vscdb",
+      "~/Library/Application Support/Code/User/globalStorage/storage.json"
+    ],
+    "applications": ["com.microsoft.VSCode"]
+  }
 }
