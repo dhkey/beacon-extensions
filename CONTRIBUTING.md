@@ -109,6 +109,65 @@ node --test
 1. Add the extension folder under `extensions/`.
 2. Add an entry to `catalog.json` with the same `id`, `name`, `description`, `version`, and `icon` as the manifest.
 3. Add the extension to the table in [README.md](README.md).
-4. Open a pull request titled in the Conventional Commits format with the extension identifier as the scope, for example `feat(vscode): add a command to open recent files`.
+4. Open a pull request that follows the conventions below.
 
 To publish an update, raise `version` in both `manifest.json` and `catalog.json`. Installed copies update only when the catalog version is newer.
+
+## Branch and commit naming
+
+This repository follows the same conventions as [Beacon](https://github.com/dhkey/Beacon/blob/master/CONTRIBUTING.md).
+
+Create a focused branch from `master`. Use a short, lowercase, kebab-case name prefixed with the commit type the work belongs to:
+
+- `feat/zed-extension`
+- `fix/vscode-missing-workspaces`
+- `docs/script-api`
+
+Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) format:
+
+```text
+type(optional-scope): short imperative summary
+```
+
+Use one of these commit types:
+
+- `feat`: a user-facing feature
+- `fix`: a bug fix
+- `docs`: documentation only
+- `refactor`: an internal change without new behavior or a bug fix
+- `test`: adding or correcting tests
+- `perf`: a performance improvement
+- `style`: formatting that does not change behavior
+- `build`: build system or dependency changes
+- `ci`: continuous-integration changes
+- `chore`: repository maintenance not covered above
+
+Use the extension identifier as the scope, such as `vscode`. Omit the scope when a change is not about a single extension.
+
+Examples:
+
+```text
+feat(vscode): add a command to open recent files
+fix(vscode): list workspaces saved outside the home folder
+docs: explain how to test an extension locally
+```
+
+Keep the summary concise, start it with a lowercase imperative verb, and do not end it with a period. Keep commits focused on one logical change; avoid messages such as `update`, `changes`, `fix stuff`, or `WIP` in the final pull request history.
+
+Use the commit body to explain why a non-obvious change is needed. Reference related issues with `Refs #123` or close them with `Closes #123`. Mark an incompatible change with a `BREAKING CHANGE:` footer.
+
+## Pull requests
+
+### Title
+
+Title every pull request in the same Conventional Commits format used for commits, including the scope whenever the change belongs to one extension. The title must stand on its own in the `master` history.
+
+Keep it under roughly 72 characters, start the summary with a lowercase imperative verb, and do not end it with a period. Do not prefix the title with an issue number, a branch name, or `WIP`; mark work in progress by opening the pull request as a draft instead.
+
+### Description
+
+- Explain what changed and why.
+- Link any related issue.
+- Include screenshots or a short recording for visible interface changes.
+- Keep each pull request focused on one concern.
+- Confirm that you ran the affected commands in Beacon.
