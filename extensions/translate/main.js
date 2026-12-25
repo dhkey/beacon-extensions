@@ -9,6 +9,9 @@ for (const target of ["cs", "en"]) {
 
 function translate(text, target) {
   const response = beacon.post("webhook", { text, target });
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("The webhook refused the token. Check it in the settings of the extension.");
+  }
   const translation = response.text.trim();
   // Services such as Make answer "Accepted" with status 200 when a scenario fails, so a translation has to say that
   // it is one.

@@ -28,6 +28,10 @@ for (const [name, change] of Object.entries({
   });
 }
 
+test("says when the token is wrong", () => {
+  assert.throws(() => run("Hello", { post: () => ({ ...TRANSLATED, status: 401 }) }), /refused the token/);
+});
+
 test("asks to update a Beacon that cannot send requests", () => {
   assert.throws(() => run("Hello", { post: undefined }), /Update Beacon/);
 });
