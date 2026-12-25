@@ -8,6 +8,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | --- | --- | --- |
 | [Visual Studio Code](extensions/vscode) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
 | [Zed](extensions/zed) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
+| [Translate](extensions/translate) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](#translate). |
 
 ## Install an extension
 
@@ -34,6 +35,16 @@ An extension is a small folder with a manifest that describes its commands and a
 
 When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network, except to send data to the addresses that you enter in their settings, or run other programs.
 
+## Translate
+
+The Translate extension sends each text to a webhook that you enter in its settings, such as a scenario in [Make](https://www.make.com) or a server of your own:
+
+```json
+{ "text": "Привет", "target": "en" }
+```
+
+The webhook translates the text into `target`, which is `cs` or `en`, and answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text.
+
 ## Security
 
 Each extension declares the files it reads, the applications it opens items in, and the sites it links to. Beacon shows this list before you install or update the extension and refuses everything else. Every change is checked automatically and reviewed before it is merged, and Beacon installs only files that match the digests in `catalog.json`.
@@ -45,6 +56,7 @@ Beacon versions that do not show permissions on the Extensions page do not enfor
 ```text
 catalog.json        Extensions that Beacon lists, generated from their manifests
 extensions/
+├── translate/
 ├── vscode/         One folder per extension, named after its identifier
 └── zed/
 scripts/            Checks for extensions and the catalog
