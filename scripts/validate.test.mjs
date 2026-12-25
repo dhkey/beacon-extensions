@@ -27,11 +27,12 @@ test("accepts a valid extension", (t) => {
 });
 
 const SETTING = { id: "webhook", title: "Webhook", type: "url" };
+const SECRET = { id: "token", title: "Token", type: "secret", header: "X-Token" };
 
 test("accepts a live command that sends data", (t) => {
   const change = {
-    commands: [{ id: "open", title: "Open", live: true }],
-    settings: [SETTING],
+    commands: [{ id: "open", title: "Open", live: true, liveDelay: 1.5 }],
+    settings: [SETTING, SECRET],
     permissions: { send: true },
   };
   assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
@@ -68,7 +69,13 @@ for (const [name, change] of Object.entries({
   "settings without the send permission": { settings: [SETTING] },
   "two settings with one identifier": { settings: [SETTING, SETTING], permissions: { send: true } },
   "a setting of an unknown type": { settings: [{ ...SETTING, type: "text" }], permissions: { send: true } },
+  "a secret without an address": { settings: [SECRET], permissions: { send: true } },
+  "a secret without a header": { settings: [SETTING, { ...SECRET, header: undefined }], permissions: { send: true } },
+  "a secret in a reserved header": { settings: [SETTING, { ...SECRET, header: "Host" }], permissions: { send: true } },
+  "an address with a header": { settings: [{ ...SETTING, header: "X-Token" }], permissions: { send: true } },
   "a live command that is not a boolean": { commands: [{ id: "open", title: "Open", live: "yes" }] },
+  "a delay that is too short": { commands: [{ id: "open", title: "Open", live: true, liveDelay: 0 }] },
+  "a delay of a command that is not live": { commands: [{ id: "open", title: "Open", liveDelay: 1 }] },
   "an unknown field": { postinstall: "x" },
   "another folder's identifier": { id: "other" },
   "another script": { main: "../main.js" },

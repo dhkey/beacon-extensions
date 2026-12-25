@@ -47,7 +47,7 @@ extensions/vscode/
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
 | `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). |
-| `settings` | Optional. Addresses that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
+| `settings` | Optional. Addresses and secrets that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
 | `permissions` | What the extension may read, open, and send. See below. |
 
 ### Permissions
@@ -99,7 +99,7 @@ Beacon keeps the order of the results until the user types, then ranks them by h
 
 ### Live commands
 
-A command with `"live": true` in the manifest gets the typed text, without spaces around it, as the argument of its handler. Beacon runs it once the person stops typing for a moment, shows its results as they are, without filtering or ranking them, and does not run it while the search field is empty.
+A command with `"live": true` in the manifest gets the typed text, without spaces around it, as the argument of its handler. Beacon runs it once the person stops typing for 0.6 seconds, or for the `liveDelay` of the command, from 0.3 to 5 seconds: `"liveDelay": 1.5` suits slow or paid services. In Beacon Settings, people can choose to run the live commands of an extension only when they press Return. Beacon shows its results as they are, without filtering or ranking them, and does not run it while the search field is empty.
 
 ```js
 beacon.registerCommand("shout", (query) => [
@@ -131,12 +131,18 @@ An extension that needs a service of the person, such as a webhook, declares a s
 
 ```json
 "settings": [
-  { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" }
+  { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" },
+  { "id": "token", "title": "Token", "type": "secret", "header": "x-api-key" }
 ],
 "permissions": { "send": true }
 ```
 
-Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. `url` is the only type: an `https` address. Scripts never see it, and can send data nowhere else.
+Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. Scripts never see the values. There are two types:
+
+| Type | Description |
+| --- | --- |
+| `url` | An `https` address. Scripts can send data nowhere else. |
+| `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension. Needs a `url` setting. |
 
 ```js
 const response = beacon.post("webhook", { text: "Hello" });
