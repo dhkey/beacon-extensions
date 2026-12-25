@@ -8,7 +8,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | --- | --- | --- |
 | [Visual Studio Code](extensions/vscode) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
 | [Zed](extensions/zed) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
-| [Translate](extensions/translate) | Translate | Translate text into English, or English into Czech, as you type, then paste the translation with `Return`. Start with `cs:` or `en:` to choose the language, and add how it should sound, such as `cs, formal: text`. Needs [your own webhook](#translate). |
+| [Translate](extensions/translate) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](#translate). |
 
 ## Install an extension
 
@@ -40,10 +40,10 @@ When you run a command, Beacon runs the extension's script with the JavaScriptCo
 The Translate extension sends each text to a webhook that you enter in its settings, such as a scenario in [Make](https://www.make.com) or a server of your own:
 
 ```json
-{ "text": "Привет", "target": "en", "fallback": "cs", "style": "" }
+{ "text": "Привет", "target": "en" }
 ```
 
-The webhook translates the text into `target`, or into `fallback` if the text already is in that language. `style` says in words how the translation should sound. It answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text.
+The webhook translates the text into `target`, which is `cs` or `en`, and answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text.
 
 ## Security
 

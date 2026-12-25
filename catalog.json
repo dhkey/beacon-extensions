@@ -3,7 +3,7 @@
     {
       "id": "translate",
       "name": "Translate",
-      "description": "Translate text into English or Czech as you type, with your own webhook.",
+      "description": "Translate Russian text into Czech or English as you type, with your own webhook.",
       "version": "1.0.0",
       "icon": {
         "symbol": "translate"
@@ -12,8 +12,8 @@
         "send": true
       },
       "sha256": {
-        "manifest": "31617e6d2399bd9de294c5875521fb97969871beba2557383b0fa030054b8ce1",
-        "main": "1c4abc63b98cccedd870aca99311b7e1fab772cc7f35b0ea196b0ba699ef8617"
+        "manifest": "3e88a9f64d9a737b06ff4ef41bffbba7660d91614f0078fca7d9a2adfad7bb42",
+        "main": "a05572af1ab2a1c1de0f4711807f44edde7ecabd7750551b891b9e289864617d"
       }
     },
     {

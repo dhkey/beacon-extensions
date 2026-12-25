@@ -1,17 +1,24 @@
 {
   "id": "translate",
   "name": "Translate",
-  "description": "Translate text into English or Czech as you type, with your own webhook.",
+  "description": "Translate Russian text into Czech or English as you type, with your own webhook.",
   "version": "1.0.0",
   "author": "beacon-macos",
   "icon": { "symbol": "translate" },
   "main": "main.js",
   "commands": [
     {
-      "id": "translate",
-      "title": "Translate",
-      "subtitle": "Return pastes the translation",
-      "placeholder": "Text for English, or cs: text for Czech",
+      "id": "to-cs",
+      "title": "Translate to Czech",
+      "subtitle": "From Russian",
+      "placeholder": "Text to translate to Czech",
+      "live": true
+    },
+    {
+      "id": "to-en",
+      "title": "Translate to English",
+      "subtitle": "From Russian",
+      "placeholder": "Text to translate to English",
       "live": true
     }
   ],

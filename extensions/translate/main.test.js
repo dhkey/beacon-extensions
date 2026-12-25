@@ -8,29 +8,15 @@ const vm = require("node:vm");
 const script = fs.readFileSync(path.join(__dirname, "main.js"), "utf8");
 const TRANSLATED = { status: 200, headers: { "beacon-translation": "1" }, text: " Hi!\n" };
 
-test("pastes the translation and shows nothing else", () => {
-  assert.deepEqual(run("Привет").items, [
-    { title: "Hi!", icon: { symbol: "translate" }, action: { type: "paste", text: "Hi!" } },
-  ]);
-});
-
-for (const [query, text, target, fallback, style] of [
-  ["Привет", "Привет", "en", "cs", ""],
-  ["cs: Привет", "Привет", "cs", "", ""],
-  ["CZ:Привет", "Привет", "cs", "", ""],
-  ["en, коротко: Ahoj", "Ahoj", "en", "", "коротко"],
-  ["cs: first\nsecond: third", "first\nsecond: third", "cs", "", ""],
-  ["de: Hallo", "de: Hallo", "en", "cs", ""],
-  ["Note: this", "Note: this", "en", "cs", ""],
-]) {
-  test(`understands ${JSON.stringify(query)}`, () => {
-    assert.deepEqual(run(query).requests, [["webhook", { text, target, fallback, style }]]);
+for (const target of ["cs", "en"]) {
+  test(`translates to ${target} and shows nothing but the translation`, () => {
+    const { items, requests } = run("Привет", {}, target);
+    assert.deepEqual(items, [
+      { title: "Hi!", icon: { symbol: "translate" }, action: { type: "paste", text: "Hi!" } },
+    ]);
+    assert.deepEqual(requests, [["webhook", { text: "Привет", target }]]);
   });
 }
-
-test("waits for the text after a language", () => {
-  assert.deepEqual(run("cs: "), { items: [], requests: [] });
-});
 
 for (const [name, change] of Object.entries({
   "an answer that is not a translation": { headers: {}, text: "Accepted" },
@@ -46,8 +32,8 @@ test("asks to update a Beacon that cannot send requests", () => {
   assert.throws(() => run("Hello", { post: undefined }), /Update Beacon/);
 });
 
-// Runs the command with a stand-in for Beacon's script API.
-function run(query, changes = {}) {
+// Runs a command with a stand-in for Beacon's script API.
+function run(query, changes = {}, target = "en") {
   const handlers = {};
   const requests = [];
   const beacon = {
@@ -59,6 +45,6 @@ function run(query, changes = {}) {
     ...changes,
   };
   vm.runInNewContext(script, { beacon });
-  const items = handlers.translate(query);
+  const items = handlers[`to-${target}`](query);
   return JSON.parse(JSON.stringify({ items, requests }));
 }
