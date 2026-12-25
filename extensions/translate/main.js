@@ -18,5 +18,17 @@ function translate(text, target) {
   if (response.status !== 200 || !response.headers["beacon-translation"] || !translation) {
     throw new Error(`The webhook did not return a translation (HTTP ${response.status}).`);
   }
-  return translation;
+  return withTypedPunctuation(translation);
+}
+
+// Models like punctuation that people do not type.
+function withTypedPunctuation(text) {
+  return text
+    .replace(/[^\S\r\n\t]/g, " ")
+    .replace(/(\d)–(?=\d)/g, "$1-")
+    .replace(/(\S) *[—–] *(?=\S)/g, "$1 - ")
+    .replace(/[—–]/g, "-")
+    .replace(/[“”„«»]/g, '"')
+    .replace(/[‘’‚]/g, "'")
+    .replace(/…/g, "...");
 }

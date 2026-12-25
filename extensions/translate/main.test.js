@@ -28,6 +28,19 @@ for (const [name, change] of Object.entries({
   });
 }
 
+test("uses the punctuation that people type", () => {
+  const cases = {
+    "I’m—I mean, he’s—ready…": "I'm - I mean, he's - ready...",
+    "It works — “mostly”": 'It works - "mostly"',
+    "„Uložit“ – 15–16 h": '"Uložit" - 15-16 h',
+    "— one\n— two": "- one\n- two",
+    "well-known --flag": "well-known --flag",
+  };
+  for (const [text, expected] of Object.entries(cases)) {
+    assert.equal(run("Hello", { post: () => ({ ...TRANSLATED, text }) }).items[0].title, expected);
+  }
+});
+
 test("says when the token is wrong", () => {
   assert.throws(() => run("Hello", { post: () => ({ ...TRANSLATED, status: 401 }) }), /refused the token/);
 });
