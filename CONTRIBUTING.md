@@ -46,8 +46,9 @@ extensions/vscode/
 | `author` | Optional. |
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
-| `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. |
-| `permissions` | What the extension may read and open. See below. |
+| `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). |
+| `settings` | Optional. Addresses that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
+| `permissions` | What the extension may read, open, and send. See below. |
 
 ### Permissions
 
@@ -58,6 +59,7 @@ Beacon shows the permissions before the extension is installed and refuses every
 | `read` | Files, or folders with everything in them, inside `~/Library/Application Support/<application>/`. Name the exact file when you can. The data of browsers, password managers, wallets, and messengers cannot be read. |
 | `applications` | Bundle identifiers of the applications that results open paths in. Terminals and other applications that run files are not allowed. |
 | `hosts` | Hosts that results link to, such as `github.com`. Subdomains are listed separately. |
+| `send` | `true` if the script calls `beacon.post`. Needs `settings`. |
 
 [SECURITY.md](SECURITY.md) explains the reasons for these limits.
 
@@ -86,7 +88,24 @@ beacon.registerCommand("open-recent-project", () => [
 | `action` | `{ "type": "open", "target": "<path or URL>", "application": "<bundle identifier>" }`. A target that starts with `/` or `~` is a path, which opens in an application from `permissions.applications`; only a folder can leave `application` out. Anything else must be an `https` URL on a host from `permissions.hosts`, without an `application`. If one result is not allowed, the whole command fails. |
 | `options` | Optional. Up to eight other things to do with the result, which `⌘K` lists. Each has a `title`, an optional `icon`, and an `action` with the same rules as the result's own. Beacon adds **Show in Finder** and **Copy Path**, or **Copy Link**, for the target of `action`. |
 
+An `action` can also be one of these, which need no permission:
+
+| Action | Description |
+| --- | --- |
+| `{ "type": "copy", "text": "<text>" }` | Copies the text. |
+| `{ "type": "paste", "text": "<text>" }` | Copies the text, and pastes it into the field that the person opened Beacon from, if there is one. The text must be the same as the `title`, so that nobody pastes what they have not seen. |
+
 Beacon keeps the order of the results until the user types, then ranks them by how well they match.
+
+### Live commands
+
+A command with `"live": true` in the manifest gets the typed text, without spaces around it, as the argument of its handler. Beacon runs it once the person stops typing for a moment, shows its results as they are, without filtering or ranking them, and does not run it while the search field is empty.
+
+```js
+beacon.registerCommand("shout", (query) => [
+  { title: query.toUpperCase(), action: { type: "paste", text: query.toUpperCase() } },
+]);
+```
 
 ### Script API
 
@@ -99,11 +118,30 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
+| `beacon.post(setting, data)` | Sends the data as JSON in a `POST` request to the address in the setting with this identifier, and returns `{ status, headers, text }`. The names of the headers are lowercase. Throws without `permissions.send`, without an answer, or when the requests of one run take more than 30 seconds. |
 | `console.log(...)` | Writes to Beacon's standard output. |
 
 Paths may start with `~`. The usual JavaScript built-ins, such as `JSON` and `decodeURIComponent`, are available, but browser and Node.js APIs such as `fetch` and `require` are not. Beacon stops a script that runs for more than five seconds and shows at most 1,000 results.
 
 Reviewers must be able to see what a script does, so `node scripts/validate.mjs` refuses minified code, `eval`, character escapes, and other ways to hide it.
+
+### Settings and requests
+
+An extension that needs a service of the person, such as a webhook, declares a setting for its address and asks for `permissions.send`:
+
+```json
+"settings": [
+  { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" }
+],
+"permissions": { "send": true }
+```
+
+Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. `url` is the only type: an `https` address. Scripts never see it, and can send data nowhere else.
+
+```js
+const response = beacon.post("webhook", { text: "Hello" });
+if (response.status !== 200) throw new Error("The webhook failed.");
+```
 
 ## Guidelines
 

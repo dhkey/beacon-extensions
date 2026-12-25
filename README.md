@@ -32,7 +32,7 @@ Commands are regular launcher results, so you can also add them to your favorite
 
 An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads the folder from this repository and stores it in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network or run other programs.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network, except to send data to the addresses that you enter in their settings, or run other programs.
 
 ## Security
 

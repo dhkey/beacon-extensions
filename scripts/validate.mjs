@@ -145,6 +145,8 @@ function checkManifest(manifest, folderName, place, report) {
     main: (value) => value === "main.js",
     commands: (value) => Array.isArray(value) && value.length > 0 && value.every(isCommand)
       && new Set(value.map(({ id }) => id)).size === value.length,
+    settings: optional((value) => Array.isArray(value) && value.length > 0 && value.length <= 10
+      && value.every(isSetting) && new Set(value.map(({ id }) => id)).size === value.length),
     permissions: isObject,
   };
   checkFields(manifest, fields, place, report);
@@ -157,7 +159,11 @@ function checkManifest(manifest, folderName, place, report) {
     read: list(isReadablePath),
     applications: list(isAllowedApplication),
     hosts: list(isHost),
+    send: optional((value) => value === true),
   }, `${place} permissions`, report);
+  if ((manifest.settings === undefined) !== (manifest.permissions.send === undefined)) {
+    report(place, "“settings” and the “send” permission need each other");
+  }
 }
 
 function checkFields(object, fields, place, report) {
@@ -214,8 +220,18 @@ function isCommand(value) {
     title: isLabel,
     subtitle: optional(isLabel),
     placeholder: optional(isLabel),
+    live: optional((live) => typeof live === "boolean"),
   };
   return isObject(value) && hasOnly(value, fields);
+}
+
+function isSetting(value) {
+  return isObject(value) && hasOnly(value, {
+    id: (id) => typeof id === "string" && IDENTIFIER.test(id),
+    title: isLabel,
+    description: optional(isLabel),
+    type: (type) => type === "url",
+  });
 }
 
 function isIcon(value) {

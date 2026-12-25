@@ -14,8 +14,11 @@ An extension declares its `permissions` in `manifest.json`. Beacon shows them be
 | Check whether a path exists | Any path. The answer cannot leave the Mac except in a link to a declared host. |
 | Offer items that open a path | Only in a declared application, which cannot be a terminal, the Finder, or another application that runs files. Without an application, only folders. |
 | Offer items that open a link | Only `https` links to a declared host. |
+| Offer items that copy or paste text | Pasted text must be the same as the title of the item. |
+| Read what the person types | Only while one of its own live commands is open. |
+| Send data | Only with `send`, and only to the addresses that the person entered in the extension's settings. The script does not see them. |
 
-It cannot use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds. Nothing opens until the person chooses the item.
+It cannot otherwise use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds, and stops waiting for its requests after thirty. Nothing opens until the person chooses the item.
 
 These limits are part of Beacon versions that show an extension's permissions on the Extensions page. Older versions ignore `permissions` and let extensions read every file, so the review below is their only protection.
 

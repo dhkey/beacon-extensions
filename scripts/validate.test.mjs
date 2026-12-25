@@ -26,6 +26,17 @@ test("accepts a valid extension", (t) => {
   assert.deepEqual(validate(repository(t)), []);
 });
 
+const SETTING = { id: "webhook", title: "Webhook", type: "url" };
+
+test("accepts a live command that sends data", (t) => {
+  const change = {
+    commands: [{ id: "open", title: "Open", live: true }],
+    settings: [SETTING],
+    permissions: { send: true },
+  };
+  assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
+});
+
 test("accepts the extensions in this repository", () => {
   assert.deepEqual(validate(path.dirname(import.meta.dirname)), []);
 });
@@ -52,6 +63,12 @@ for (const [name, script] of Object.entries({
 for (const [name, change] of Object.entries({
   "no permissions field": { permissions: undefined },
   "an unknown permission": { permissions: { network: true } },
+  "a send permission that is not true": { settings: [SETTING], permissions: { send: "yes" } },
+  "a send permission without settings": { permissions: { send: true } },
+  "settings without the send permission": { settings: [SETTING] },
+  "two settings with one identifier": { settings: [SETTING, SETTING], permissions: { send: true } },
+  "a setting of an unknown type": { settings: [{ ...SETTING, type: "text" }], permissions: { send: true } },
+  "a live command that is not a boolean": { commands: [{ id: "open", title: "Open", live: "yes" }] },
   "an unknown field": { postinstall: "x" },
   "another folder's identifier": { id: "other" },
   "another script": { main: "../main.js" },
