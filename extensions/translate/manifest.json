@@ -12,14 +12,16 @@
       "title": "Translate to Czech",
       "subtitle": "From Russian",
       "placeholder": "Text to translate to Czech",
-      "live": true
+      "live": true,
+      "liveDelay": 1.5
     },
     {
       "id": "to-en",
       "title": "Translate to English",
       "subtitle": "From Russian",
       "placeholder": "Text to translate to English",
-      "live": true
+      "live": true,
+      "liveDelay": 1.5
     }
   ],
   "settings": [
