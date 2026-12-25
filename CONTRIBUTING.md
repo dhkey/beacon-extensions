@@ -99,7 +99,7 @@ Beacon keeps the order of the results until the user types, then ranks them by h
 
 ### Live commands
 
-A command with `"live": true` in the manifest gets the typed text, without spaces around it, as the argument of its handler. Beacon runs it once the person stops typing for 0.6 seconds, or for the `liveDelay` of the command, from 0.3 to 5 seconds: `"liveDelay": 1.5` suits slow or paid services. Beacon shows its results as they are, without filtering or ranking them, and does not run it while the search field is empty.
+A command with `"live": true` in the manifest gets the typed text, without spaces around it, as the argument of its handler. Beacon runs it once the person stops typing for 0.6 seconds, or for the `liveDelay` of the command, from 0.3 to 5 seconds: `"liveDelay": 1.5` suits slow or paid services. In Beacon Settings, people can choose to run the live commands of an extension only when they press Return. Beacon shows its results as they are, without filtering or ranking them, and does not run it while the search field is empty.
 
 ```js
 beacon.registerCommand("shout", (query) => [
