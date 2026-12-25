@@ -37,13 +37,13 @@ When you run a command, Beacon runs the extension's script with the JavaScriptCo
 
 ## Translate
 
-The Translate extension sends each text to a webhook that you enter in its settings, such as a scenario in [Make](https://www.make.com) or a server of your own:
+The Translate extension sends each text to a webhook that you enter in its settings, such as a scenario in [Make](https://www.make.com) or a server of your own, with your token in the header `x-make-apikey`:
 
 ```json
 { "text": "Привет", "target": "en" }
 ```
 
-The webhook translates the text into `target`, which is `cs` or `en`, and answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text.
+The webhook translates the text into `target`, which is `cs` or `en`, and answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text. It should refuse requests without the token with status 401. In Make, add the token under **API Key authentication** in the settings of the webhook.
 
 ## Security
 

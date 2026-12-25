@@ -2,7 +2,7 @@
   "id": "translate",
   "name": "Translate",
   "description": "Translate Russian text into Czech or English as you type, with your own webhook.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "beacon-macos",
   "icon": { "symbol": "translate" },
   "main": "main.js",
@@ -12,14 +12,16 @@
       "title": "Translate to Czech",
       "subtitle": "From Russian",
       "placeholder": "Text to translate to Czech",
-      "live": true
+      "live": true,
+      "liveDelay": 1.5
     },
     {
       "id": "to-en",
       "title": "Translate to English",
       "subtitle": "From Russian",
       "placeholder": "Text to translate to English",
-      "live": true
+      "live": true,
+      "liveDelay": 1.5
     }
   ],
   "settings": [
@@ -28,6 +30,13 @@
       "title": "Webhook",
       "description": "Translates the text you type and answers with the translation.",
       "type": "url"
+    },
+    {
+      "id": "token",
+      "title": "Token",
+      "description": "Proves to the webhook that the request is yours.",
+      "type": "secret",
+      "header": "x-make-apikey"
     }
   ],
   "permissions": {

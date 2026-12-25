@@ -4,7 +4,7 @@
       "id": "translate",
       "name": "Translate",
       "description": "Translate Russian text into Czech or English as you type, with your own webhook.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "translate"
       },
@@ -12,8 +12,8 @@
         "send": true
       },
       "sha256": {
-        "manifest": "3e88a9f64d9a737b06ff4ef41bffbba7660d91614f0078fca7d9a2adfad7bb42",
-        "main": "a05572af1ab2a1c1de0f4711807f44edde7ecabd7750551b891b9e289864617d"
+        "manifest": "49c917782e1b6213e9bde23020272cbcb520dd5f1faa4d7646aa86e8c6196d14",
+        "main": "953796801c2a7243829a5a5a0351e881a4f86566421202a808db7d961ff03e49"
       }
     },
     {
