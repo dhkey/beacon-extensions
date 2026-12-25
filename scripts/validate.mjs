@@ -226,6 +226,7 @@ function isCommand(value) {
     subtitle: optional(isLabel),
     placeholder: optional(isLabel),
     live: optional((live) => typeof live === "boolean"),
+    liveDelay: optional((delay) => value.live === true && typeof delay === "number" && delay >= 0.3 && delay <= 5),
   };
   return isObject(value) && hasOnly(value, fields);
 }
