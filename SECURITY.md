@@ -16,7 +16,7 @@ An extension declares its `permissions` in `manifest.json`. Beacon shows them be
 | Offer items that open a link | Only `https` links to a declared host. |
 | Offer items that copy or paste text | Pasted text must be the same as the title of the item. |
 | Read what the person types | Only while one of its own live commands is open. |
-| Send data | Only with `send`, and only to the addresses that the person entered in the extension's settings. The script does not see them. |
+| Send data | Only with `send`, and only to the addresses that the person entered in the extension's settings. The script does not see the addresses or the secrets that Beacon sends with them. |
 
 It cannot otherwise use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds, and stops waiting for its requests after thirty. Nothing opens until the person chooses the item.
 

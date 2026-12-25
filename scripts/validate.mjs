@@ -15,6 +15,8 @@ const ALLOWED_FILES = new Set(["manifest.json", "main.js", "main.test.js"]);
 const MAXIMUM_FILE_SIZE = 100_000;
 const MAXIMUM_LINE_LENGTH = 200;
 const IDENTIFIER = /^[a-z0-9][a-z0-9-]*$/;
+const HEADER = /^[A-Za-z0-9-]{1,50}$/;
+const RESERVED_HEADERS = new Set(["connection", "content-length", "content-type", "host", "transfer-encoding"]);
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 
 // The permission rules are the same as in Beacon's ExtensionPermissions.swift, which enforces them on every Mac.
@@ -164,6 +166,9 @@ function checkManifest(manifest, folderName, place, report) {
   if ((manifest.settings === undefined) !== (manifest.permissions.send === undefined)) {
     report(place, "“settings” and the “send” permission need each other");
   }
+  if (Array.isArray(manifest.settings) && !manifest.settings.some((setting) => setting?.type === "url")) {
+    report(place, "“settings” need an address to send data to");
+  }
 }
 
 function checkFields(object, fields, place, report) {
@@ -230,7 +235,10 @@ function isSetting(value) {
     id: (id) => typeof id === "string" && IDENTIFIER.test(id),
     title: isLabel,
     description: optional(isLabel),
-    type: (type) => type === "url",
+    type: (type) => type === "url" || type === "secret",
+    header: value.type === "secret"
+      ? (header) => typeof header === "string" && HEADER.test(header) && !RESERVED_HEADERS.has(header.toLowerCase())
+      : (header) => header === undefined,
   });
 }
 

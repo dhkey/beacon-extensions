@@ -47,7 +47,7 @@ extensions/vscode/
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
 | `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). |
-| `settings` | Optional. Addresses that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
+| `settings` | Optional. Addresses and secrets that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
 | `permissions` | What the extension may read, open, and send. See below. |
 
 ### Permissions
@@ -131,12 +131,18 @@ An extension that needs a service of the person, such as a webhook, declares a s
 
 ```json
 "settings": [
-  { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" }
+  { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" },
+  { "id": "token", "title": "Token", "type": "secret", "header": "x-api-key" }
 ],
 "permissions": { "send": true }
 ```
 
-Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. `url` is the only type: an `https` address. Scripts never see it, and can send data nowhere else.
+Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. Scripts never see the values. There are two types:
+
+| Type | Description |
+| --- | --- |
+| `url` | An `https` address. Scripts can send data nowhere else. |
+| `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension. Needs a `url` setting. |
 
 ```js
 const response = beacon.post("webhook", { text: "Hello" });
