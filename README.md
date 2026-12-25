@@ -8,6 +8,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | --- | --- | --- |
 | [Visual Studio Code](extensions/vscode) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
 | [Zed](extensions/zed) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
+| [Translate](extensions/translate) | Translate | Translate text as you type with your own webhook, then paste the translation with `Return`. |
 
 ## Install an extension
 
@@ -32,7 +33,7 @@ Commands are regular launcher results, so you can also add them to your favorite
 
 An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads the folder from this repository and stores it in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network or run other programs.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network, except to send text to the translation webhook that you set up, or run other programs.
 
 ## Security
 
@@ -45,6 +46,7 @@ Beacon versions that do not show permissions on the Extensions page do not enfor
 ```text
 catalog.json        Extensions that Beacon lists, generated from their manifests
 extensions/
+├── translate/
 ├── vscode/         One folder per extension, named after its identifier
 └── zed/
 scripts/            Checks for extensions and the catalog

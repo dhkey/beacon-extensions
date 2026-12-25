@@ -1,6 +1,22 @@
 {
   "extensions": [
     {
+      "id": "translate",
+      "name": "Translate",
+      "description": "Translate text as you type with your own webhook.",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "translate"
+      },
+      "permissions": {
+        "translate": true
+      },
+      "sha256": {
+        "manifest": "74e845cdb116d4bd4a4599c156bc3fb17832591345d9d83a0725e4ec8ed606cd",
+        "main": "bd2c1f0a272ca9d5d17208bdee1cc81bac4eb0207ace562ad67096ae82dc3b60"
+      }
+    },
+    {
       "id": "vscode",
       "name": "Visual Studio Code",
       "description": "Open recent Visual Studio Code projects.",

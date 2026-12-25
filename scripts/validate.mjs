@@ -157,6 +157,7 @@ function checkManifest(manifest, folderName, place, report) {
     read: list(isReadablePath),
     applications: list(isAllowedApplication),
     hosts: list(isHost),
+    translate: optional((value) => value === true),
   }, `${place} permissions`, report);
 }
 
@@ -214,6 +215,7 @@ function isCommand(value) {
     title: isLabel,
     subtitle: optional(isLabel),
     placeholder: optional(isLabel),
+    live: optional((live) => typeof live === "boolean"),
   };
   return isObject(value) && hasOnly(value, fields);
 }

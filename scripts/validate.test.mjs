@@ -26,6 +26,11 @@ test("accepts a valid extension", (t) => {
   assert.deepEqual(validate(repository(t)), []);
 });
 
+test("accepts a live command that translates", (t) => {
+  const change = { commands: [{ id: "open", title: "Open", live: true }], permissions: { translate: true } };
+  assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
+});
+
 test("accepts the extensions in this repository", () => {
   assert.deepEqual(validate(path.dirname(import.meta.dirname)), []);
 });
@@ -52,6 +57,8 @@ for (const [name, script] of Object.entries({
 for (const [name, change] of Object.entries({
   "no permissions field": { permissions: undefined },
   "an unknown permission": { permissions: { network: true } },
+  "a translation permission that is not true": { permissions: { translate: "yes" } },
+  "a live command that is not a boolean": { commands: [{ id: "open", title: "Open", live: "yes" }] },
   "an unknown field": { postinstall: "x" },
   "another folder's identifier": { id: "other" },
   "another script": { main: "../main.js" },

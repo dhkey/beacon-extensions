@@ -1,0 +1,21 @@
+{
+  "id": "translate",
+  "name": "Translate",
+  "description": "Translate text as you type with your own webhook.",
+  "version": "1.0.0",
+  "author": "beacon-macos",
+  "icon": { "symbol": "translate" },
+  "main": "main.js",
+  "commands": [
+    {
+      "id": "translate",
+      "title": "Translate",
+      "subtitle": "Return pastes the translation",
+      "placeholder": "Text, or a language first, such as de: text",
+      "live": true
+    }
+  ],
+  "permissions": {
+    "translate": true
+  }
+}
