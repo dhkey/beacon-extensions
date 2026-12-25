@@ -1,30 +1,32 @@
-// Only these codes choose a language, because "to:", "hi:", or "id:" can also start an ordinary text.
-const LANGUAGES = new Set([
-  "ar", "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "he", "hr", "hu", "it", "ja", "ko",
-  "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi", "zh",
-]);
-// People often type the code of the country instead.
-const ALIASES = { cz: "cs", ua: "uk" };
+// People often type the code of the country instead of the language.
+const LANGUAGES = { en: "en", cs: "cs", cz: "cs" };
 
 beacon.registerCommand("translate", (query) => {
-  if (!beacon.translate) throw new Error("Update Beacon to use this extension.");
+  if (!beacon.post) throw new Error("Update Beacon to use this extension.");
 
-  const { text, options } = parse(query);
-  if (!text) return [];
+  const request = parse(query);
+  if (!request.text) return [];
 
-  const translation = beacon.translate(text, options);
+  const translation = translate(request);
   return [{ title: translation, icon: { symbol: "translate" }, action: { type: "paste", text: translation } }];
 });
 
-// "de: text" chooses the language, and "de, formal: text" also says how it should sound. Without a language, text
-// becomes English, and English text becomes the first other language the person uses.
+// "cs: text" chooses the language, and "cs, formal: text" also says how it should sound. Without a language, text
+// becomes English, and English text becomes Czech.
 function parse(query) {
-  const match = query.match(/^([a-z]{2})(?:,([^:\n]{1,60}))?:(.*)$/is);
-  const code = match?.[1].toLowerCase();
-  const to = ALIASES[code] ?? code;
-  if (LANGUAGES.has(to)) {
-    return { text: match[3].trim(), options: { to, style: (match[2] ?? "").trim() } };
+  const match = query.match(/^(en|cs|cz)(?:,([^:\n]{1,60}))?:(.*)$/is);
+  if (!match) return { text: query.trim(), target: "en", fallback: "cs", style: "" };
+  const [, code, style = "", text] = match;
+  return { text: text.trim(), target: LANGUAGES[code.toLowerCase()], fallback: "", style: style.trim() };
+}
+
+function translate(request) {
+  const response = beacon.post("webhook", request);
+  const translation = response.text.trim();
+  // Services such as Make answer "Accepted" with status 200 when a scenario fails, so a translation has to say that
+  // it is one.
+  if (response.status !== 200 || !response.headers["beacon-translation"] || !translation) {
+    throw new Error(`The webhook did not return a translation (HTTP ${response.status}).`);
   }
-  const fallback = beacon.languages.find((language) => language !== "en") ?? "";
-  return { text: query.trim(), options: { to: "en", fallback } };
+  return translation;
 }

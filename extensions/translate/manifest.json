@@ -1,7 +1,7 @@
 {
   "id": "translate",
   "name": "Translate",
-  "description": "Translate text as you type with your own webhook.",
+  "description": "Translate text into English or Czech as you type, with your own webhook.",
   "version": "1.0.0",
   "author": "beacon-macos",
   "icon": { "symbol": "translate" },
@@ -11,11 +11,19 @@
       "id": "translate",
       "title": "Translate",
       "subtitle": "Return pastes the translation",
-      "placeholder": "Text, or a language first, such as de: text",
+      "placeholder": "Text for English, or cs: text for Czech",
       "live": true
     }
   ],
+  "settings": [
+    {
+      "id": "webhook",
+      "title": "Webhook",
+      "description": "Translates the text you type and answers with the translation.",
+      "type": "url"
+    }
+  ],
   "permissions": {
-    "translate": true
+    "send": true
   }
 }

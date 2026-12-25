@@ -8,7 +8,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | --- | --- | --- |
 | [Visual Studio Code](extensions/vscode) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
 | [Zed](extensions/zed) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
-| [Translate](extensions/translate) | Translate | Translate text as you type with your own webhook, then paste the translation with `Return`. |
+| [Translate](extensions/translate) | Translate | Translate text into English, or English into Czech, as you type, then paste the translation with `Return`. Start with `cs:` or `en:` to choose the language, and add how it should sound, such as `cs, formal: text`. Needs [your own webhook](#translate). |
 
 ## Install an extension
 
@@ -33,7 +33,17 @@ Commands are regular launcher results, so you can also add them to your favorite
 
 An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads the folder from this repository and stores it in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network, except to send text to the translation webhook that you set up, or run other programs.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network, except to send data to the addresses that you enter in their settings, or run other programs.
+
+## Translate
+
+The Translate extension sends each text to a webhook that you enter in its settings, such as a scenario in [Make](https://www.make.com) or a server of your own:
+
+```json
+{ "text": "Привет", "target": "en", "fallback": "cs", "style": "" }
+```
+
+The webhook translates the text into `target`, or into `fallback` if the text already is in that language. `style` says in words how the translation should sound. It answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text.
 
 ## Security
 

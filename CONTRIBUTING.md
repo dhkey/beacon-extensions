@@ -47,7 +47,8 @@ extensions/vscode/
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
 | `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). |
-| `permissions` | What the extension may read and open. See below. |
+| `settings` | Optional. Addresses that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
+| `permissions` | What the extension may read, open, and send. See below. |
 
 ### Permissions
 
@@ -58,7 +59,7 @@ Beacon shows the permissions before the extension is installed and refuses every
 | `read` | Files, or folders with everything in them, inside `~/Library/Application Support/<application>/`. Name the exact file when you can. The data of browsers, password managers, wallets, and messengers cannot be read. |
 | `applications` | Bundle identifiers of the applications that results open paths in. Terminals and other applications that run files are not allowed. |
 | `hosts` | Hosts that results link to, such as `github.com`. Subdomains are listed separately. |
-| `translate` | `true` if the script calls `beacon.translate`. |
+| `send` | `true` if the script calls `beacon.post`. Needs `settings`. |
 
 [SECURITY.md](SECURITY.md) explains the reasons for these limits.
 
@@ -117,23 +118,30 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
-| `beacon.languages` | Codes of the languages the person uses, such as `["en", "uk"]`, most preferred first. |
-| `beacon.translate(text, { to, fallback, style })` | The translation of the text into the language `to`, or into `fallback` when the text already is in `to`. `style` says in words how it should sound. `fallback` and `style` are optional. Throws on failure or without `permissions.translate`. |
+| `beacon.post(setting, data)` | Sends the data as JSON in a `POST` request to the address in the setting with this identifier, and returns `{ status, headers, text }`. The names of the headers are lowercase. Throws without `permissions.send`, without an answer, or when the requests of one run take more than 30 seconds. |
 | `console.log(...)` | Writes to Beacon's standard output. |
 
 Paths may start with `~`. The usual JavaScript built-ins, such as `JSON` and `decodeURIComponent`, are available, but browser and Node.js APIs such as `fetch` and `require` are not. Beacon stops a script that runs for more than five seconds and shows at most 1,000 results.
 
 Reviewers must be able to see what a script does, so `node scripts/validate.mjs` refuses minified code, `eval`, character escapes, and other ways to hide it.
 
-### Translation webhook
+### Settings and requests
 
-Beacon translates with a webhook that the person sets up. An extension with `permissions.translate` gets a page for its address under **Extensions** in Beacon Settings, which opens by itself until there is one. Scripts never see the address. The webhook can be a scenario in a service such as [Make](https://www.make.com) or a server of your own. Beacon sends it a `POST` request with JSON:
+An extension that needs a service of the person, such as a webhook, declares a setting for its address and asks for `permissions.send`:
 
 ```json
-{ "text": "Привет", "target": "en", "fallback": "uk", "style": "" }
+"settings": [
+  { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" }
+],
+"permissions": { "send": true }
 ```
 
-It must answer within 30 seconds with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text. Beacon treats any other answer as a failure.
+Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. `url` is the only type: an `https` address. Scripts never see it, and can send data nowhere else.
+
+```js
+const response = beacon.post("webhook", { text: "Hello" });
+if (response.status !== 200) throw new Error("The webhook failed.");
+```
 
 ## Guidelines
 

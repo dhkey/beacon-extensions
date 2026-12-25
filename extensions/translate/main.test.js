@@ -6,40 +6,44 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 
 const script = fs.readFileSync(path.join(__dirname, "main.js"), "utf8");
+const TRANSLATED = { status: 200, headers: { "beacon-translation": "1" }, text: " Hi!\n" };
 
 test("pastes the translation and shows nothing else", () => {
-  const { items } = run("Привет");
-  assert.deepEqual(items, [
-    { title: "translated", icon: { symbol: "translate" }, action: { type: "paste", text: "translated" } },
+  assert.deepEqual(run("Привет").items, [
+    { title: "Hi!", icon: { symbol: "translate" }, action: { type: "paste", text: "Hi!" } },
   ]);
 });
 
-for (const [query, text, options] of [
-  ["Привет", "Привет", { to: "en", fallback: "uk" }],
-  ["de: Привет", "Привет", { to: "de", style: "" }],
-  ["CS:Привет", "Привет", { to: "cs", style: "" }],
-  ["cz: Привет", "Привет", { to: "cs", style: "" }],
-  ["ua, коротко: Hello", "Hello", { to: "uk", style: "коротко" }],
-  ["de: first\nsecond: third", "first\nsecond: third", { to: "de", style: "" }],
-  ["to: everyone", "to: everyone", { to: "en", fallback: "uk" }],
-  ["hi: there", "hi: there", { to: "en", fallback: "uk" }],
-  ["Note: this", "Note: this", { to: "en", fallback: "uk" }],
+for (const [query, text, target, fallback, style] of [
+  ["Привет", "Привет", "en", "cs", ""],
+  ["cs: Привет", "Привет", "cs", "", ""],
+  ["CZ:Привет", "Привет", "cs", "", ""],
+  ["en, коротко: Ahoj", "Ahoj", "en", "", "коротко"],
+  ["cs: first\nsecond: third", "first\nsecond: third", "cs", "", ""],
+  ["de: Hallo", "de: Hallo", "en", "cs", ""],
+  ["Note: this", "Note: this", "en", "cs", ""],
 ]) {
   test(`understands ${JSON.stringify(query)}`, () => {
-    assert.deepEqual(run(query).requests, [{ text, options }]);
+    assert.deepEqual(run(query).requests, [["webhook", { text, target, fallback, style }]]);
   });
 }
 
-test("has no other language to offer when the person uses only English", () => {
-  assert.deepEqual(run("Hello", { languages: ["en"] }).requests[0].options, { to: "en", fallback: "" });
-});
-
 test("waits for the text after a language", () => {
-  assert.deepEqual(run("de: "), { items: [], requests: [] });
+  assert.deepEqual(run("cs: "), { items: [], requests: [] });
 });
 
-test("asks to update a Beacon that cannot translate", () => {
-  assert.throws(() => run("Hello", { translate: undefined }), /Update Beacon/);
+for (const [name, change] of Object.entries({
+  "an answer that is not a translation": { headers: {}, text: "Accepted" },
+  "a failed request": { status: 500 },
+  "an empty translation": { text: "" },
+})) {
+  test(`refuses ${name}`, () => {
+    assert.throws(() => run("Hello", { post: () => ({ ...TRANSLATED, ...change }) }), /did not return a translation/);
+  });
+}
+
+test("asks to update a Beacon that cannot send requests", () => {
+  assert.throws(() => run("Hello", { post: undefined }), /Update Beacon/);
 });
 
 // Runs the command with a stand-in for Beacon's script API.
@@ -48,10 +52,9 @@ function run(query, changes = {}) {
   const requests = [];
   const beacon = {
     registerCommand: (id, handler) => (handlers[id] = handler),
-    languages: ["en", "uk"],
-    translate: (text, options) => {
-      requests.push({ text, options });
-      return "translated";
+    post: (...request) => {
+      requests.push(request);
+      return TRANSLATED;
     },
     ...changes,
   };
