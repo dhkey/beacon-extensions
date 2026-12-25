@@ -72,6 +72,9 @@ beacon.registerCommand("open-recent-project", () => [
     subtitle: "~/project",
     icon: { file: "/Users/me/project" },
     action: { type: "open", target: "/Users/me/project", application: "com.microsoft.VSCode" },
+    options: [
+      { title: "Open on GitHub", icon: { symbol: "globe" }, action: { type: "open", target: "https://github.com/me/project" } },
+    ],
   },
 ]);
 ```
@@ -81,6 +84,7 @@ beacon.registerCommand("open-recent-project", () => [
 | `title`, `subtitle` | The row text. Beacon searches both. `subtitle` is optional. |
 | `icon` | Optional, in the same format as the manifest icon. |
 | `action` | `{ "type": "open", "target": "<path or URL>", "application": "<bundle identifier>" }`. A target that starts with `/` or `~` is a path, which opens in an application from `permissions.applications`; only a folder can leave `application` out. Anything else must be an `https` URL on a host from `permissions.hosts`, without an `application`. If one result is not allowed, the whole command fails. |
+| `options` | Optional. Up to eight other things to do with the result, which `⌘K` lists. Each has a `title`, an optional `icon`, and an `action` with the same rules as the result's own. Beacon adds **Show in Finder** and **Copy Path**, or **Copy Link**, for the target of `action`. |
 
 Beacon keeps the order of the results until the user types, then ranks them by how well they match.
 
