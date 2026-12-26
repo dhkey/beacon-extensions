@@ -14,12 +14,14 @@ import { fileURLToPath } from "node:url";
 const ALLOWED_FILES = new Set(["manifest.json", "main.js", "main.test.js"]);
 const MAXIMUM_FILE_SIZE = 100_000;
 const MAXIMUM_LINE_LENGTH = 200;
+const MAXIMUM_LABEL_LENGTH = 200;
 const IDENTIFIER = /^[a-z0-9][a-z0-9-]*$/;
 const HEADER = /^[A-Za-z0-9-]{1,50}$/;
 const RESERVED_HEADERS = new Set(["connection", "content-length", "content-type", "host", "transfer-encoding"]);
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 
 // The permission rules are the same as in Beacon's ExtensionPermissions.swift, which enforces them on every Mac.
+const MAXIMUM_PERMISSION_COUNT = 10;
 const READABLE_ROOT = "~/Library/Application Support/";
 const PRIVATE_NAMES = new Set([
   "cookies", "cookies-journal", "cookies.sqlite", "indexeddb", "key4.db", "keychains", "local storage",
@@ -61,7 +63,6 @@ export function validate(root, { base } = {}) {
   const problems = [];
   const report = (place, message) => problems.push(`${place}: ${message}`);
   const extensionsFolder = path.join(root, "extensions");
-  const manifests = [];
 
   for (const entry of readFolder(extensionsFolder)) {
     const place = `extensions/${entry.name}`;
@@ -76,11 +77,10 @@ export function validate(root, { base } = {}) {
     else checkScript(texts["main.js"], `${place}/main.js`, report);
     if (!manifest) continue;
 
-    const manifestProblems = problems.length;
+    const problemCount = problems.length;
     checkManifest(manifest, entry.name, `${place}/manifest.json`, report);
-    if (problems.length > manifestProblems) continue;
-    manifests.push(manifest);
-    if (base) checkVersion(manifest, folder, path.join(base, "extensions", entry.name), place, report);
+    const isManifestValid = problems.length === problemCount;
+    if (base && isManifestValid) checkVersion(manifest, folder, path.join(base, "extensions", entry.name), place, report);
   }
 
   const catalogText = readRegularFile(path.join(root, "catalog.json"));
@@ -116,13 +116,17 @@ function readTexts(folder, place, report) {
     const data = fs.readFileSync(path.join(folder, entry.name));
     const text = data.toString("utf8");
     texts[entry.name] = text;
-    if (data.length > MAXIMUM_FILE_SIZE) report(file, `is larger than ${MAXIMUM_FILE_SIZE} bytes`);
-    if (!Buffer.from(text, "utf8").equals(data)) report(file, "is not valid UTF-8");
-    // Letters of any language are fine; invisible and direction-changing characters make code look like other code.
-    const hidden = text.match(/[^\P{C}\n\t]|[\u2028\u2029\u115f\u1160\u3164\uffa0]/u);
-    if (hidden) report(file, `contains the invisible character U+${hidden[0].codePointAt(0).toString(16).padStart(4, "0")}`);
+    checkText(text, data, file, report);
   }
   return texts;
+}
+
+function checkText(text, data, place, report) {
+  if (data.length > MAXIMUM_FILE_SIZE) report(place, `is larger than ${MAXIMUM_FILE_SIZE} bytes`);
+  if (!Buffer.from(text, "utf8").equals(data)) report(place, "is not valid UTF-8");
+  // Letters of any language are fine; invisible and direction-changing characters make code look like other code.
+  const hidden = text.match(/[^\P{C}\n\t]|[\u2028\u2029\u115f\u1160\u3164\uffa0]/u);
+  if (hidden) report(place, `contains the invisible character U+${hidden[0].codePointAt(0).toString(16).padStart(4, "0")}`);
 }
 
 function checkScript(text, place, report) {
@@ -155,7 +159,7 @@ function checkManifest(manifest, folderName, place, report) {
   if (!isObject(manifest.permissions)) return;
 
   const list = (isValid) => optional((value) =>
-    Array.isArray(value) && value.length > 0 && value.length <= 10 && value.every(isValid)
+    Array.isArray(value) && value.length > 0 && value.length <= MAXIMUM_PERMISSION_COUNT && value.every(isValid)
       && new Set(value).size === value.length);
   checkFields(manifest.permissions, {
     read: list(isReadablePath),
@@ -173,12 +177,8 @@ function checkManifest(manifest, folderName, place, report) {
 
 function checkFields(object, fields, place, report) {
   if (!isObject(object)) return report(place, "must be an object");
-  for (const key of Object.keys(object)) {
-    if (!Object.hasOwn(fields, key)) report(place, `has the unknown field “${key}”`);
-  }
-  for (const [key, isValid] of Object.entries(fields)) {
-    if (!isValid(object[key])) report(place, `“${key}” is missing or not allowed`);
-  }
+  for (const key of unknownKeys(object, fields)) report(place, `has the unknown field “${key}”`);
+  for (const key of invalidKeys(object, fields)) report(place, `“${key}” is missing or not allowed`);
 }
 
 function checkVersion(manifest, folder, baseFolder, place, report) {
@@ -249,12 +249,19 @@ function isIcon(value) {
 }
 
 function hasOnly(object, fields) {
-  return Object.keys(object).every((key) => Object.hasOwn(fields, key))
-    && Object.entries(fields).every(([key, isValid]) => isValid(object[key]));
+  return unknownKeys(object, fields).length === 0 && invalidKeys(object, fields).length === 0;
+}
+
+function unknownKeys(object, fields) {
+  return Object.keys(object).filter((key) => !Object.hasOwn(fields, key));
+}
+
+function invalidKeys(object, fields) {
+  return Object.keys(fields).filter((key) => !fields[key](object[key]));
 }
 
 function isLabel(value) {
-  return typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= 200
+  return typeof value === "string" && value.trim() === value && value.length > 0 && value.length <= MAXIMUM_LABEL_LENGTH
     && !/\p{C}/u.test(value);
 }
 
@@ -304,8 +311,7 @@ function digest(data) {
   return createHash("sha256").update(data).digest("hex");
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const options = process.argv.slice(2);
+function main(options) {
   const baseIndex = options.indexOf("--base");
   const base = baseIndex >= 0 ? options.splice(baseIndex, 2)[1] : undefined;
   const isWriting = options.includes("--write");
@@ -318,4 +324,8 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
   for (const problem of problems) console.error("✗ " + problem.replace(/[\p{C}]/gu, "�").replaceAll("::", ": :"));
   if (problems.length > 0) process.exit(1);
   console.log("All extensions are valid.");
+}
+
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2));
 }
