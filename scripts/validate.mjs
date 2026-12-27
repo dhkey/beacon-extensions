@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ALLOWED_FILES = new Set(["manifest.json", "main.js", "main.test.js"]);
+const ALLOWED_FILES = new Set(["manifest.json", "main.js", "main.test.js", "README.md"]);
 const MAXIMUM_FILE_SIZE = 100_000;
 const MAXIMUM_LINE_LENGTH = 200;
 const MAXIMUM_LABEL_LENGTH = 200;
@@ -75,6 +75,7 @@ export function validate(root, { base } = {}) {
     const manifest = parseJSON(texts["manifest.json"], `${place}/manifest.json`, report);
     if (texts["main.js"] === undefined) report(place, "main.js is missing");
     else checkScript(texts["main.js"], `${place}/main.js`, report);
+    if (texts["README.md"] === undefined) report(place, "README.md is missing");
     if (!manifest) continue;
 
     const problemCount = problems.length;
@@ -167,11 +168,13 @@ function checkManifest(manifest, folderName, place, report) {
     hosts: list(isHost),
     send: optional((value) => value === true),
   }, `${place} permissions`, report);
-  if ((manifest.settings === undefined) !== (manifest.permissions.send === undefined)) {
-    report(place, "“settings” and the “send” permission need each other");
+  const settings = Array.isArray(manifest.settings) ? manifest.settings : [];
+  const hasAddress = settings.some((setting) => setting?.type === "url");
+  if (hasAddress !== (manifest.permissions.send !== undefined)) {
+    report(place, "a setting with an address and the “send” permission need each other");
   }
-  if (Array.isArray(manifest.settings) && !manifest.settings.some((setting) => setting?.type === "url")) {
-    report(place, "“settings” need an address to send data to");
+  if (!hasAddress && settings.some((setting) => setting?.type === "secret")) {
+    report(place, "a secret needs a setting with an address to send it to");
   }
 }
 
@@ -236,7 +239,9 @@ function isSetting(value) {
     id: (id) => typeof id === "string" && IDENTIFIER.test(id),
     title: isLabel,
     description: optional(isLabel),
-    type: (type) => type === "url" || type === "secret",
+    type: (type) => ["url", "secret", "text"].includes(type),
+    optional: optional((isOptional) => typeof isOptional === "boolean"),
+    scheme: optional((scheme) => value.type === "secret" && typeof scheme === "string" && HEADER.test(scheme)),
     header: value.type === "secret"
       ? (header) => typeof header === "string" && HEADER.test(header) && !RESERVED_HEADERS.has(header.toLowerCase())
       : (header) => header === undefined,
