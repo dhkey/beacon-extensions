@@ -172,9 +172,11 @@ Beacon shows the settings under **Extensions** in Beacon Settings, and opens the
 
 | Type | Description |
 | --- | --- |
-| `url` | An `https` address. Scripts can send requests only to it and the paths below it. |
+| `url` | An `https` address. Scripts can send requests only to it and the paths below it. Add `"secret": true` if the address works like a password, as those of many webhooks do. |
 | `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension, after `scheme` and a space if there is one. Needs a `url` setting. |
 | `text` | Up to 512 characters, which the script reads from `beacon.settings`. Not for secrets. |
+
+Beacon encrypts settings of the type `secret` and addresses with `"secret": true`, and does not show them again. It saves and shows everything else as plain text, so mark every address that others must not see.
 
 ```js
 const response = beacon.request("webhook", {
