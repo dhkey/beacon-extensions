@@ -9,6 +9,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | [Visual Studio Code](extensions/vscode/README.md) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
 | [Zed](extensions/zed/README.md) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
 | [Translate](extensions/translate/README.md) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](extensions/translate/README.md#webhook). |
+| [Make](extensions/make/README.md) | Run Scenario | Search your active Make scenarios, then run one. Needs [an API token](extensions/make/README.md#setup). |
 
 The README of each extension describes its commands, settings, permissions, and limits.
 
@@ -28,7 +29,7 @@ Select a command and press `Return`. Its results replace the launcher list:
 - Use `↑` and `↓` to move through them.
 - Press `Return` to use the selected result, such as to open a project or paste a translation.
 - Press `⌘K` to see what else you can do with it.
-- Press `Esc` to go back to all results.
+- Press `Esc` to go back.
 
 Commands are regular launcher results, so you can also add them to your favorites with `⌘K`.
 
@@ -36,7 +37,7 @@ Commands are regular launcher results, so you can also add them to your favorite
 
 An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads these two files from this repository and stores them in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link, or copies or pastes text. Extensions cannot access the network, except to send data to the addresses that you enter in their settings, or run other programs.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link, copies or pastes text, or runs another part of the script. Extensions cannot run other programs or access the network, except to exchange data with the addresses that you enter in their settings.
 
 ## Security
 
@@ -49,6 +50,7 @@ Beacon versions that do not show permissions on the Extensions page do not enfor
 ```text
 catalog.json        Extensions that Beacon lists, generated from their manifests
 extensions/
+├── make/
 ├── translate/
 ├── vscode/         One folder per extension, named after its identifier, with its own README
 └── zed/
