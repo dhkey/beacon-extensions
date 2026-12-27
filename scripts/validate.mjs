@@ -243,6 +243,7 @@ function isSetting(value) {
     description: optional(isLabel),
     type: (type) => ["url", "secret", "text"].includes(type),
     optional: optional((isOptional) => typeof isOptional === "boolean"),
+    secret: optional((secret) => value.type === "url" && typeof secret === "boolean"),
     scheme: optional((scheme) => value.type === "secret" && typeof scheme === "string" && HEADER.test(scheme)),
     header: value.type === "secret"
       ? (header) => typeof header === "string" && HEADER.test(header) && !RESERVED_HEADERS.has(header.toLowerCase())
