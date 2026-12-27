@@ -145,9 +145,11 @@ function split(size) {
 
 function send(requests) {
   const start = Date.now();
-  const answers = beacon.requestAll?.("server", requests) ?? requests.map((options) => beacon.request("server", options));
+  const answers = beacon.requestAll?.(requests.map((options) => ({ setting: "server", ...options })))
+    ?? requests.map((options) => beacon.request("server", options));
   const time = Date.now() - start;
-  for (const { status } of answers) {
+  for (const { status, error } of answers) {
+    if (error) throw new Error(error);
     if (status === 429) throw new Error("The server allows no more tests for now. Try again later.");
     if (status >= 500) throw new Error(`The server answered with an error (HTTP ${status}).`);
     if (status !== 200) throw wrongServer();

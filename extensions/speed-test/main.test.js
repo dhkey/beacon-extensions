@@ -137,7 +137,7 @@ function run({
     assert.ok(list.every(({ method }) => method === (isUpload ? "POST" : undefined)));
     const time = delay() + (sizes.reduce((sum, size) => sum + size, 0) * 8) / 1000 / (isUpload ? upload : download);
     now += Math.min(time, list[0].timeout * 1000);
-    if (time > list[0].timeout * 1000) throw new Error("The answer took too long.");
+    if (time > list[0].timeout * 1000) return list.map(() => ({ error: "The answer took too long." }));
     return sizes.map((size) => ({ status: 200, headers, text: isUpload ? "" : "0".repeat(size), ...answer }));
   };
   const beacon = {
@@ -146,8 +146,15 @@ function run({
     show: (items) => { shown.push(JSON.parse(JSON.stringify(items))); },
     load: () => saved,
     save: (value) => { saved = JSON.parse(JSON.stringify(value)); },
-    request: (setting, options) => respond(setting, [options])[0],
-    requestAll: (setting, list) => respond(setting, list).map((response) => ({ ...response, time: now - start })),
+    request: (setting, options) => {
+      const [answer] = respond(setting, [options]);
+      if (answer.error) throw new Error(answer.error);
+      return answer;
+    },
+    requestAll: (list) => {
+      assert.ok(list.every(({ setting }) => setting === "server"));
+      return respond("server", list).map((answer) => ({ ...answer, time: now - start }));
+    },
     ...changes,
   };
   class FakeDate extends Date {
