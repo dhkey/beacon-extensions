@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ALLOWED_FILES = new Set(["manifest.json", "main.js", "main.test.js"]);
+const ALLOWED_FILES = new Set(["manifest.json", "main.js", "main.test.js", "README.md"]);
 const MAXIMUM_FILE_SIZE = 100_000;
 const MAXIMUM_LINE_LENGTH = 200;
 const MAXIMUM_LABEL_LENGTH = 200;
@@ -75,6 +75,7 @@ export function validate(root, { base } = {}) {
     const manifest = parseJSON(texts["manifest.json"], `${place}/manifest.json`, report);
     if (texts["main.js"] === undefined) report(place, "main.js is missing");
     else checkScript(texts["main.js"], `${place}/main.js`, report);
+    if (texts["README.md"] === undefined) report(place, "README.md is missing");
     if (!manifest) continue;
 
     const problemCount = problems.length;

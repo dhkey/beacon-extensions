@@ -6,9 +6,11 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 
 | Extension | Command | What it does |
 | --- | --- | --- |
-| [Visual Studio Code](extensions/vscode) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
-| [Zed](extensions/zed) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
-| [Translate](extensions/translate) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](#translate). |
+| [Visual Studio Code](extensions/vscode/README.md) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
+| [Zed](extensions/zed/README.md) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
+| [Translate](extensions/translate/README.md) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](extensions/translate/README.md#webhook). |
+
+The README of each extension describes its commands, settings, permissions, and limits.
 
 ## Install an extension
 
@@ -22,28 +24,19 @@ When a newer version is published, Beacon shows an **Update** button next to the
 
 Select a command and press `Return`. Its results replace the launcher list:
 
-- Type to filter the results.
+- Type to filter the results. Live commands, such as those of Translate, work with the text you type instead.
 - Use `↑` and `↓` to move through them.
-- Press `Return` to open the selected result.
+- Press `Return` to use the selected result, such as to open a project or paste a translation.
+- Press `⌘K` to see what else you can do with it.
 - Press `Esc` to go back to all results.
 
 Commands are regular launcher results, so you can also add them to your favorites with `⌘K`.
 
 ## How extensions work
 
-An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads the folder from this repository and stores it in `~/Library/Application Support/Beacon/Extensions`.
+An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads these two files from this repository and stores them in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link. Extensions cannot access the network, except to send data to the addresses that you enter in their settings, or run other programs.
-
-## Translate
-
-The Translate extension sends each text to a webhook that you enter in its settings, such as a scenario in [Make](https://www.make.com) or a server of your own, with your token in the header `x-make-apikey`:
-
-```json
-{ "text": "Привет", "target": "en" }
-```
-
-The webhook translates the text into `target`, which is `cs` or `en`, and answers with status 200, the header `Beacon-Translation: 1`, and nothing but the translation as plain text. It should refuse requests without the token with status 401. In Make, add the token under **API Key authentication** in the settings of the webhook.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link, or copies or pastes text. Extensions cannot access the network, except to send data to the addresses that you enter in their settings, or run other programs.
 
 ## Security
 
@@ -57,7 +50,7 @@ Beacon versions that do not show permissions on the Extensions page do not enfor
 catalog.json        Extensions that Beacon lists, generated from their manifests
 extensions/
 ├── translate/
-├── vscode/         One folder per extension, named after its identifier
+├── vscode/         One folder per extension, named after its identifier, with its own README
 └── zed/
 scripts/            Checks for extensions and the catalog
 CONTRIBUTING.md     How to write, test, and submit an extension

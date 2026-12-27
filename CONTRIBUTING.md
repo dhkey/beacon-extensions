@@ -8,8 +8,10 @@ Each extension lives in `extensions/<id>/`, where `<id>` is the extension identi
 
 ```text
 extensions/vscode/
-├── manifest.json
-└── main.js
+├── manifest.json    Describes the extension and its commands
+├── main.js          Implements the commands
+├── main.test.js     Unit tests, optional
+└── README.md        Explains the extension to the people who use it
 ```
 
 ### `manifest.json`
@@ -149,6 +151,18 @@ const response = beacon.post("webhook", { text: "Hello" });
 if (response.status !== 200) throw new Error("The webhook failed.");
 ```
 
+### `README.md`
+
+Every extension needs a README. Keep it short, state only what the extension really does, and use the same sections in the same order as the other extensions:
+
+1. The name of the extension as the title, and one sentence on what it does.
+2. **Commands**: what each command does, and what `Return` and the options in `⌘K` do with a result.
+3. **Setup**: the settings and how to get their values, including what a webhook receives and must answer. Leave it out if there are no settings.
+4. **Permissions**: each permission and why the extension needs it.
+5. **Limits**: what does not work or is left out.
+
+Beacon does not download the README. Update it together with the commands, settings, and permissions that it describes.
+
 ## Guidelines
 
 - Keep handlers fast. They run every time the command opens.
@@ -173,14 +187,14 @@ node --test
 
 ## Submit an extension
 
-1. Add the extension folder under `extensions/`.
+1. Add the extension folder, with its [README](#readmemd), under `extensions/`.
 2. Run `node scripts/validate.mjs --write` to check the extension and add it to `catalog.json`. Do not edit `catalog.json` by hand.
-3. Add the extension to the table in [README.md](README.md).
+3. Add the extension to the table in the root [README.md](README.md), with a link to its own README.
 4. Open a pull request that follows the conventions below.
 
-The folder can contain only `manifest.json`, `main.js`, and `main.test.js`.
+The folder must contain `manifest.json`, `main.js`, and `README.md`. It can also contain `main.test.js`, and nothing else.
 
-To publish an update, raise `version` in `manifest.json` and run the same command. Installed copies update only when the catalog version is newer.
+To publish an update, raise `version` in `manifest.json` and run the same command. Installed copies update only when the catalog version is newer. A change to only `README.md` or `main.test.js` needs no new version.
 
 ## Branch and commit naming
 

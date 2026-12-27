@@ -108,6 +108,18 @@ test("refuses other files, folders, and symbolic links", (t) => {
   }
 });
 
+test("refuses an extension without a README", (t) => {
+  const root = repository(t);
+  fs.rmSync(path.join(root, "extensions/sample/README.md"));
+  assert.deepEqual(validate(root), ["extensions/sample: README.md is missing"]);
+});
+
+test("refuses invisible characters in a README", (t) => {
+  const root = repository(t);
+  fs.appendFileSync(path.join(root, "extensions/sample/README.md"), "a\u200bb\n");
+  assert.match(validate(root)[0], /README\.md: contains the invisible character U\+200b/);
+});
+
 test("refuses repeated manifest keys", (t) => {
   const root = repository(t);
   const file = path.join(root, "extensions/sample/manifest.json");
@@ -130,6 +142,13 @@ test("requires a higher version when an extension changes", (t) => {
   assert.deepEqual(validate(change("1.0.1"), { base }), []);
 });
 
+test("requires neither a higher version nor a new catalog when only the README changes", (t) => {
+  const base = repository(t);
+  const root = repository(t);
+  fs.appendFileSync(path.join(root, "extensions/sample/README.md"), "Changed.\n");
+  assert.deepEqual(validate(root, { base }), []);
+});
+
 function repository(t, { script = SCRIPT, manifest = MANIFEST } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "beacon-validate-"));
   t.after(() => fs.rmSync(root, { recursive: true }));
@@ -137,6 +156,7 @@ function repository(t, { script = SCRIPT, manifest = MANIFEST } = {}) {
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, "main.js"), script);
   fs.writeFileSync(path.join(folder, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+  fs.writeFileSync(path.join(folder, "README.md"), "# Sample\n");
   fs.writeFileSync(path.join(root, "catalog.json"), makeCatalog(root));
   return root;
 }
