@@ -167,11 +167,13 @@ function checkManifest(manifest, folderName, place, report) {
     applications: list(isAllowedApplication),
     hosts: list(isHost),
     send: optional((value) => value === true),
+    request: optional((value) => value === true),
   }, `${place} permissions`, report);
   const settings = Array.isArray(manifest.settings) ? manifest.settings : [];
   const hasAddress = settings.some((setting) => setting?.type === "url");
-  if (hasAddress !== (manifest.permissions.send !== undefined)) {
-    report(place, "a setting with an address and the “send” permission need each other");
+  const usesAddresses = manifest.permissions.send !== undefined || manifest.permissions.request !== undefined;
+  if (hasAddress !== usesAddresses) {
+    report(place, "a setting with an address and the “send” or “request” permission need each other");
   }
   if (!hasAddress && settings.some((setting) => setting?.type === "secret")) {
     report(place, "a secret needs a setting with an address to send it to");
