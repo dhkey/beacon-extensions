@@ -3,8 +3,8 @@
     {
       "id": "make",
       "name": "Make",
-      "description": "Run your Make scenarios.",
-      "version": "1.0.0",
+      "description": "Run your Make scenarios and see their output.",
+      "version": "1.1.0",
       "icon": {
         "symbol": "point.3.connected.trianglepath.dotted"
       },
@@ -12,8 +12,8 @@
         "send": true
       },
       "sha256": {
-        "manifest": "f253d6009961e50f7b7c2b955d92d6c3ee4b792226977fa718585139fe1a5667",
-        "main": "fd58d32b4126be65fbfd9ca3762f0834739b434e535d39a8a9420e0b8e8ce4b8"
+        "manifest": "b18fb8b177fa1d56a75b423b9e67524160a4aa4de06b33823511737226694f22",
+        "main": "b46e887e2e8f3fe65255425b6ed20bb8d0ac7d9545ea05c0ffdb74277f9fbebf"
       }
     },
     {

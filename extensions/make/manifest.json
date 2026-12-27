@@ -1,8 +1,8 @@
 {
   "id": "make",
   "name": "Make",
-  "description": "Run your Make scenarios.",
-  "version": "1.0.0",
+  "description": "Run your Make scenarios and see their output.",
+  "version": "1.1.0",
   "author": "beacon-macos",
   "icon": { "symbol": "point.3.connected.trianglepath.dotted" },
   "main": "main.js",
