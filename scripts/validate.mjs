@@ -168,11 +168,13 @@ function checkManifest(manifest, folderName, place, report) {
     hosts: list(isHost),
     send: optional((value) => value === true),
   }, `${place} permissions`, report);
-  if ((manifest.settings === undefined) !== (manifest.permissions.send === undefined)) {
-    report(place, "“settings” and the “send” permission need each other");
+  const settings = Array.isArray(manifest.settings) ? manifest.settings : [];
+  const hasAddress = settings.some((setting) => setting?.type === "url");
+  if (hasAddress !== (manifest.permissions.send !== undefined)) {
+    report(place, "a setting with an address and the “send” permission need each other");
   }
-  if (Array.isArray(manifest.settings) && !manifest.settings.some((setting) => setting?.type === "url")) {
-    report(place, "“settings” need an address to send data to");
+  if (!hasAddress && settings.some((setting) => setting?.type === "secret")) {
+    report(place, "a secret needs a setting with an address to send it to");
   }
 }
 
@@ -237,7 +239,9 @@ function isSetting(value) {
     id: (id) => typeof id === "string" && IDENTIFIER.test(id),
     title: isLabel,
     description: optional(isLabel),
-    type: (type) => type === "url" || type === "secret",
+    type: (type) => ["url", "secret", "text"].includes(type),
+    optional: optional((isOptional) => typeof isOptional === "boolean"),
+    scheme: optional((scheme) => value.type === "secret" && typeof scheme === "string" && HEADER.test(scheme)),
     header: value.type === "secret"
       ? (header) => typeof header === "string" && HEADER.test(header) && !RESERVED_HEADERS.has(header.toLowerCase())
       : (header) => header === undefined,
