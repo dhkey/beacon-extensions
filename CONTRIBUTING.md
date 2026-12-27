@@ -49,7 +49,7 @@ extensions/vscode/
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
 | `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). |
-| `settings` | Optional. Addresses and secrets that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
+| `settings` | Optional. Addresses, secrets, and texts that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
 | `permissions` | What the extension may read, open, and send. See below. |
 
 ### Permissions
@@ -61,7 +61,7 @@ Beacon shows the permissions before the extension is installed and refuses every
 | `read` | Files, or folders with everything in them, inside `~/Library/Application Support/<application>/`. Name the exact file when you can. The data of browsers, password managers, wallets, and messengers cannot be read. |
 | `applications` | Bundle identifiers of the applications that results open paths in. Terminals and other applications that run files are not allowed. |
 | `hosts` | Hosts that results link to, such as `github.com`. Subdomains are listed separately. |
-| `send` | `true` if the script calls `beacon.post`. Needs `settings`. |
+| `send` | `true` if the script calls `beacon.request` or `beacon.post`. Needs a setting with an address, and the other way around. |
 
 [SECURITY.md](SECURITY.md) explains the reasons for these limits.
 
@@ -95,6 +95,8 @@ An `action` can also be one of these, which need no permission:
 | Action | Description |
 | --- | --- |
 | `{ "type": "copy", "text": "<text>" }` | Copies the text. |
+| `{ "type": "run", "action": "<id>", "argument": "<text>" }` | Runs an action of the script; see [Actions](#actions). `argument` is optional. |
+| `{ "type": "close" }` | Closes Beacon. Suits an item that only tells something. |
 | `{ "type": "paste", "text": "<text>" }` | Copies the text, and pastes it into the field that the person opened Beacon from, if there is one. The text must be the same as the `title`, so that nobody pastes what they have not seen. |
 
 Beacon keeps the order of the results until the user types, then ranks them by how well they match.
@@ -109,18 +111,41 @@ beacon.registerCommand("shout", (query) => [
 ]);
 ```
 
+### Actions
+
+An action is a part of the script that runs when the person chooses a result, such as to start something or to open a list inside a list. It gets the `argument` of the result, which is text, and returns results like a command. Beacon shows them in place of the list, and `Esc` goes back to it.
+
+```js
+beacon.registerCommand("list-jobs", () => [
+  { title: "Backup", action: { type: "run", action: "start-job", argument: "backup" } },
+]);
+
+beacon.registerAction("start-job", (id) => {
+  const response = beacon.request("server", { method: "POST", path: `jobs/${id}/start` });
+  if (response.status !== 200) throw new Error("The job did not start.");
+  return [{ title: "Started", action: { type: "close" } }];
+});
+```
+
+A command runs as soon as the person opens it or types, so it must only read. Put everything that changes something into an action.
+
 ### Script API
 
-Beacon evaluates the script in a fresh JavaScriptCore context each time a command runs. The global `beacon` object provides:
+Beacon evaluates the script in a fresh JavaScriptCore context each time a command or an action runs. The global `beacon` object provides:
 
 | API | Description |
 | --- | --- |
 | `beacon.registerCommand(id, handler)` | Registers the handler for a command in the manifest. |
+| `beacon.registerAction(id, handler)` | Registers the handler for an [action](#actions). |
 | `beacon.homeDirectory` | The user's home directory. |
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
-| `beacon.post(setting, data)` | Sends the data as JSON in a `POST` request to the address in the setting with this identifier, and returns `{ status, headers, text }`. The names of the headers are lowercase. Throws without `permissions.send`, without an answer, or when the requests of one run take more than 30 seconds. |
+| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase. Throws without `permissions.send`, without an answer, or when the requests of one run take more than 30 seconds. |
+| `beacon.post(setting, data)` | Short for a `POST` request with a body to the address itself. Sends the data as JSON. |
+| `beacon.settings` | The values of the settings of the type `text` by identifier. A setting without a value is `undefined`. |
+| `beacon.save(value)` | Keeps a JSON value of up to 1 MB for the next runs, in place of the last one. Do not save secrets. |
+| `beacon.load()` | The saved value, or `null`. |
 | `console.log(...)` | Writes to Beacon's standard output. |
 
 Paths may start with `~`. The usual JavaScript built-ins, such as `JSON` and `decodeURIComponent`, are available, but browser and Node.js APIs such as `fetch` and `require` are not. Beacon stops a script that runs for more than five seconds and shows at most 1,000 results.
@@ -129,27 +154,43 @@ Reviewers must be able to see what a script does, so `node scripts/validate.mjs`
 
 ### Settings and requests
 
-An extension that needs a service of the person, such as a webhook, declares a setting for its address and asks for `permissions.send`:
+An extension that needs something from the person declares settings. One that uses a service, such as a webhook or an API, has a setting for its address and asks for `permissions.send`:
 
 ```json
 "settings": [
   { "id": "webhook", "title": "Webhook", "description": "Answers with the translation.", "type": "url" },
-  { "id": "token", "title": "Token", "type": "secret", "header": "x-api-key" }
+  { "id": "token", "title": "Token", "type": "secret", "header": "Authorization", "scheme": "Bearer" },
+  { "id": "language", "title": "Language", "type": "text", "optional": true }
 ],
 "permissions": { "send": true }
 ```
 
-Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value. Scripts never see the values. There are two types:
+Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value, except those with `"optional": true`. Scripts see only the values of texts. There are three types:
 
 | Type | Description |
 | --- | --- |
-| `url` | An `https` address. Scripts can send data nowhere else. |
-| `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension. Needs a `url` setting. |
+| `url` | An `https` address. Scripts can send requests only to it and the paths below it. |
+| `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension, after `scheme` and a space if there is one. Needs a `url` setting. |
+| `text` | Up to 512 characters, which the script reads from `beacon.settings`. Not for secrets. |
 
 ```js
-const response = beacon.post("webhook", { text: "Hello" });
+const response = beacon.request("webhook", {
+  method: "POST",
+  path: "messages/7",
+  query: { language: beacon.settings.language ?? "en" },
+  body: { text: "Hello" },
+});
 if (response.status !== 200) throw new Error("The webhook failed.");
 ```
+
+| Option | Description |
+| --- | --- |
+| `method` | `GET`, which is the default, `POST`, `PUT`, `PATCH`, or `DELETE`. |
+| `path` | Names separated by `/` that are added to the address, without `/` at the start or the end. Beacon encodes them and refuses `..`. |
+| `query` | An object with texts, numbers, and booleans. Beacon encodes it. |
+| `body` | Any JSON value. Not for `GET`. |
+
+Older versions of Beacon install the extension too, but have neither `beacon.request` nor `beacon.registerAction`. Register actions with `beacon.registerAction?.(…)`, and check in the command: `if (!beacon.request) throw new Error("Update Beacon to use this extension.");`.
 
 ### `README.md`
 

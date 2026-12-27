@@ -15,10 +15,13 @@ An extension declares its `permissions` in `manifest.json`. Beacon shows them be
 | Offer items that open a path | Only in a declared application, which cannot be a terminal, the Finder, or another application that runs files. Without an application, only folders. |
 | Offer items that open a link | Only `https` links to a declared host. |
 | Offer items that copy or paste text | Pasted text must be the same as the title of the item. |
+| Offer items that run an action of its own script | The action has the same limits as a command, and runs only when the person chooses the item. |
+| Keep data between runs | One JSON value of up to 1 MB, which only this extension and the person's own account can read. Beacon deletes it with the extension. |
 | Read what the person types | Only while one of its own live commands is open. |
-| Send data | Only with `send`, and only to the addresses that the person entered in the extension's settings. The script does not see the addresses or the secrets that Beacon sends with them. |
+| Exchange data | Only with `send`, and only with the addresses that the person entered in the extension's settings and the paths below them. The script sees the answers, but not the addresses or the secrets that Beacon sends with each request. It can do whatever the secret allows, so ask for a token with as few rights as possible. |
+| Read its text settings | Only settings of the type `text`, which are not meant for secrets. |
 
-It cannot otherwise use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds, and stops waiting for its requests after thirty. Nothing opens until the person chooses the item.
+It cannot otherwise use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds, and stops waiting for its requests after thirty. Nothing opens or runs an action until the person chooses the item. A command itself runs as soon as it is opened, so it must only read.
 
 These limits are part of Beacon versions that show an extension's permissions on the Extensions page. Older versions ignore `permissions` and let extensions read every file, so the review below is their only protection.
 
@@ -33,7 +36,8 @@ The digests are in the same repository as the extensions, so they do not protect
 ## Review an extension
 
 1. Read all of `main.js`. Do not merge what you do not understand.
-2. Compare `permissions` with what the commands need. A declared host can receive everything the extension reads.
-3. For an update, look for new permissions first.
-4. Read `main.test.js` before you run it: tests run in Node.js with full access to your Mac, without any of the limits above.
-5. Treat changes to `scripts/` and `.github/` in the same pull request as an extension as suspicious, and ask for a separate one.
+2. Check that commands only read, and that every request that changes something is in an action.
+3. Compare `permissions` with what the commands need. A declared host can receive everything the extension reads.
+4. For an update, look for new permissions first.
+5. Read `main.test.js` before you run it: tests run in Node.js with full access to your Mac, without any of the limits above.
+6. Treat changes to `scripts/` and `.github/` in the same pull request as an extension as suspicious, and ask for a separate one.

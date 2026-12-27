@@ -1,6 +1,22 @@
 {
   "extensions": [
     {
+      "id": "make",
+      "name": "Make",
+      "description": "Run your Make scenarios.",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "point.3.connected.trianglepath.dotted"
+      },
+      "permissions": {
+        "send": true
+      },
+      "sha256": {
+        "manifest": "f253d6009961e50f7b7c2b955d92d6c3ee4b792226977fa718585139fe1a5667",
+        "main": "fd58d32b4126be65fbfd9ca3762f0834739b434e535d39a8a9420e0b8e8ce4b8"
+      }
+    },
+    {
       "id": "translate",
       "name": "Translate",
       "description": "Translate Russian text into Czech or English as you type, with your own webhook.",

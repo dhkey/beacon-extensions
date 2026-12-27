@@ -1,0 +1,36 @@
+{
+  "id": "make",
+  "name": "Make",
+  "description": "Run your Make scenarios.",
+  "version": "1.0.0",
+  "author": "beacon-macos",
+  "icon": { "symbol": "point.3.connected.trianglepath.dotted" },
+  "main": "main.js",
+  "commands": [
+    {
+      "id": "run-scenario",
+      "title": "Run Scenario",
+      "subtitle": "Make",
+      "placeholder": "Search active scenarios"
+    }
+  ],
+  "settings": [
+    {
+      "id": "zone",
+      "title": "Address",
+      "description": "The start of the address you see in Make, such as https://eu1.make.com.",
+      "type": "url"
+    },
+    {
+      "id": "token",
+      "title": "API token",
+      "description": "Create it in Make under Profile, API.",
+      "type": "secret",
+      "header": "Authorization",
+      "scheme": "Token"
+    }
+  ],
+  "permissions": {
+    "send": true
+  }
+}
