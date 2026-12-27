@@ -1,0 +1,37 @@
+{
+  "id": "speed-test",
+  "name": "Speed Test",
+  "description": "Measure the speed of your internet connection.",
+  "version": "1.0.0",
+  "author": "beacon-macos",
+  "icon": { "symbol": "gauge.with.dots.needle.67percent" },
+  "main": "main.js",
+  "commands": [
+    {
+      "id": "test-speed",
+      "title": "Test Internet Speed",
+      "subtitle": "Speed Test",
+      "placeholder": "Search speed test",
+      "resumable": true
+    }
+  ],
+  "settings": [
+    {
+      "id": "server",
+      "title": "Server",
+      "type": "url",
+      "default": "https://speed.cloudflare.com"
+    },
+    {
+      "id": "saved-tests",
+      "title": "Saved tests",
+      "description": "How many tests to keep, from 1 to 100. Without a number, the extension keeps 10.",
+      "type": "text",
+      "optional": true
+    }
+  ],
+  "permissions": {
+    "servers": ["speed.cloudflare.com"],
+    "request": true
+  }
+}
