@@ -21,6 +21,13 @@
       "title": "Server",
       "type": "url",
       "default": "https://speed.cloudflare.com"
+    },
+    {
+      "id": "saved-tests",
+      "title": "Saved tests",
+      "description": "How many tests to keep, from 1 to 100. Without a number, the extension keeps 10.",
+      "type": "text",
+      "optional": true
     }
   ],
   "permissions": {

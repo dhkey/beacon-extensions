@@ -6,6 +6,7 @@ const { test } = require("node:test");
 const vm = require("node:vm");
 
 const script = fs.readFileSync(path.join(__dirname, "main.js"), "utf8");
+const LAST_TEST = { download: 93.42, upload: 21.96, ping: 20.4, date: 0 };
 const TITLES = ["100 Mbps", "20.0 Mbps", "20 ms", "Test Again"];
 
 test("offers a test without starting it", () => {
@@ -15,12 +16,37 @@ test("offers a test without starting it", () => {
   assert.equal(requests.length, 0);
 });
 
-test("shows the last test", () => {
-  const saved = { download: 93.42, upload: 21.96, ping: 20.4, date: 0 };
+test("shows the saved tests", () => {
+  const saved = [LAST_TEST, { ...LAST_TEST, download: 101 }];
   const { items } = run({ name: "test-speed", saved });
-  assert.equal(items[1].title, "93.4 Mbps down, 22.0 Mbps up, 20 ms ping");
-  assert.match(items[1].subtitle, /^Last test, /);
+  assert.deepEqual(items.slice(1).map(({ title }) => title), [
+    "93.4 Mbps down, 22.0 Mbps up, 20 ms ping", "101 Mbps down, 22.0 Mbps up, 20 ms ping",
+  ]);
+  assert.match(items[1].subtitle, /19(69|70)/);
   assert.deepEqual(items[1].action, { type: "copy", text: items[1].title });
+});
+
+test("keeps the newest 10 tests, or as many as the person chooses", () => {
+  const saved = Array.from({ length: 150 }, (_, index) => ({ ...LAST_TEST, download: index + 1 }));
+  const limits = { 3: 3, 1: 1, 100: 100, 5000: 100, 0: 10, "-2": 10, 2.5: 10, many: 10, "": 10 };
+  for (const [value, count] of [[undefined, 10], ...Object.entries(limits)]) {
+    const settings = { "saved-tests": value };
+    const kept = run({ saved, settings }).saved;
+    assert.deepEqual([kept.length, kept[0].download, kept[1]?.download], [count, 100, count > 1 ? 1 : undefined]);
+    assert.equal(run({ name: "test-speed", saved, settings }).items.length, count + 1);
+  }
+});
+
+test("keeps the test that the first version saved", () => {
+  assert.equal(run({ name: "test-speed", saved: LAST_TEST }).items.length, 2);
+  assert.deepEqual(run({ saved: LAST_TEST }).saved.map(({ download }) => download), [100, 93.42]);
+});
+
+test("keeps the saved tests when a test fails", () => {
+  let saves = 0;
+  const offline = () => { throw new Error("offline"); };
+  assert.throws(() => run({ saved: [LAST_TEST], delay: offline, save: () => { saves += 1; } }));
+  assert.equal(saves, 0);
 });
 
 test("measures the speed without the delay of the requests", () => {
@@ -28,9 +54,7 @@ test("measures the speed without the delay of the requests", () => {
   assert.deepEqual(items.map(({ title }) => title), TITLES);
   assert.deepEqual(items.map(({ subtitle }) => subtitle).slice(0, 3), ["Download", "Upload", "Ping"]);
   assert.deepEqual(items[0].action, { type: "copy", text: "100 Mbps" });
-  assert.equal(saved.download, 100);
-  assert.equal(saved.upload, 20);
-  assert.equal(saved.ping, 20);
+  assert.deepEqual(saved.map(({ download, upload, ping }) => [download, upload, ping]), [[100, 20, 20]]);
 });
 
 test("shows the speeds while it measures them", () => {

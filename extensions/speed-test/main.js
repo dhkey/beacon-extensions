@@ -8,22 +8,13 @@ const PING_TIMEOUT = 2;
 const TRANSFER_TIMEOUT = 1;
 const MAXIMUM_DATA = 200_000_000;
 const PING_COUNT = 5;
+const DEFAULT_SAVED_TESTS = 10;
+const MAXIMUM_SAVED_TESTS = 100;
 
-beacon.registerCommand("test-speed", () => {
-  const last = beacon.load();
-  const items = [testItem("Start Test")];
-  if (last) {
-    const summary = `${speed(last.download)} down, ${speed(last.upload)} up, ${ping(last.ping)} ping`;
-    const date = new Date(last.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-    items.push({
-      title: summary,
-      subtitle: `Last test, ${date}`,
-      icon: { symbol: "clock.arrow.circlepath" },
-      action: { type: "copy", text: summary },
-    });
-  }
-  return items;
-});
+beacon.registerCommand("test-speed", () => [
+  testItem("Start Test"),
+  ...savedTests().slice(0, savedTestLimit()).map(savedTestItem),
+]);
 
 beacon.registerAction?.("run-test", () => {
   const result = {};
@@ -48,9 +39,31 @@ beacon.registerAction?.("run-test", () => {
   measure(download, delay, (value) => show("download", value));
   measure(upload, delay, (value) => show("upload", value));
 
-  beacon.save({ ...result, date: Date.now() });
+  beacon.save([{ ...result, date: Date.now() }, ...savedTests()].slice(0, savedTestLimit()));
   return [...resultItems(result), testItem("Test Again")];
 });
+
+/** The newest test comes first. */
+function savedTests() {
+  // The first version saved only the last test.
+  return [beacon.load() ?? []].flat();
+}
+
+function savedTestLimit() {
+  const text = beacon.settings?.["saved-tests"] ?? "";
+  const limit = /^\d+$/.test(text) ? Number(text) : 0;
+  return limit > 0 ? Math.min(limit, MAXIMUM_SAVED_TESTS) : DEFAULT_SAVED_TESTS;
+}
+
+function savedTestItem(test) {
+  const summary = `${speed(test.download)} down, ${speed(test.upload)} up, ${ping(test.ping)} ping`;
+  return {
+    title: summary,
+    subtitle: new Date(test.date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
+    icon: { symbol: "clock.arrow.circlepath" },
+    action: { type: "copy", text: summary },
+  };
+}
 
 function resultItems(result, running) {
   return [

@@ -6,7 +6,7 @@ Measures the speed of your internet connection.
 
 | Command | What it does |
 | --- | --- |
-| Test Internet Speed | Offers to start a test and shows the result of the last one. |
+| Test Internet Speed | Offers to start a test and lists the last ones. |
 
 - `Return` on **Start Test** measures the ping, the download speed, and the upload speed, and shows them while it measures. It takes about 15 seconds, or up to 25 when the connection pauses. You can close Beacon meanwhile: when you open it again, the test is still there.
 - `Return` on a result copies it.
@@ -19,8 +19,9 @@ The extension works without any setup in versions of Beacon that support default
 | Setting | Value |
 | --- | --- |
 | Server | Optional. The extension uses `https://speed.cloudflare.com`, the public speed test of Cloudflare, until you enter another address. |
+| Saved tests | Optional. How many tests to keep, from 1 to 100. Without a number, the extension keeps 10. A lower number removes older tests after the next one. |
 
-To change it, open **Beacon Settings**, then the settings of Speed Test under **Extensions**. Another server has to answer in the same way:
+To change them, open **Beacon Settings**, then the settings of Speed Test under **Extensions**. Another server has to answer in the same way:
 
 - `GET __down?bytes=<number>` with status 200 and that many bytes of ASCII text or zeros, up to 1,000,000
 - `POST __up` with status 200 after it receives the data
