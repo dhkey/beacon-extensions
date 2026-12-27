@@ -17,6 +17,25 @@
       }
     },
     {
+      "id": "speed-test",
+      "name": "Speed Test",
+      "description": "Measure the speed of your internet connection.",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "gauge.with.dots.needle.67percent"
+      },
+      "permissions": {
+        "servers": [
+          "speed.cloudflare.com"
+        ],
+        "request": true
+      },
+      "sha256": {
+        "manifest": "4e337009f80b4cb5d46edc9bcc26ee5e0ac2acdc002602ee7b55ddfe3e5ef2fa",
+        "main": "b3ca19470e115c42ab8b59a26627b9fe4e93877dcf9b9faaec2e357f2073cd79"
+      }
+    },
+    {
       "id": "translate",
       "name": "Translate",
       "description": "Translate Russian text into Czech or English as you type, with your own webhook.",

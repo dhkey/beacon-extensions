@@ -10,6 +10,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | [Zed](extensions/zed/README.md) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
 | [Translate](extensions/translate/README.md) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](extensions/translate/README.md#webhook). |
 | [Make](extensions/make/README.md) | Run Scenario | Search your active Make scenarios, then run one and see its output. Needs [an API token](extensions/make/README.md#setup). |
+| [Speed Test](extensions/speed-test/README.md) | Test Internet Speed | Measure your download speed, upload speed, and ping. |
 
 The README of each extension describes its commands, settings, permissions, and limits.
 
@@ -51,6 +52,7 @@ Beacon versions that do not show permissions on the Extensions page do not enfor
 catalog.json        Extensions that Beacon lists, generated from their manifests
 extensions/
 ├── make/
+├── speed-test/
 ├── translate/
 ├── vscode/         One folder per extension, named after its identifier, with its own README
 └── zed/
