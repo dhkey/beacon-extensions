@@ -156,7 +156,7 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
 | `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text, time }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase, and `time` is how many milliseconds the whole answer took. Throws without `permissions.request`, without an answer, or when the requests of one run take more than 30 seconds. |
-| `beacon.requestAll(setting, list)` | Sends up to 16 requests at the same time, each with the options of `beacon.request`, and returns their answers in the same order once all have arrived. Throws if one of them gets no answer. Older versions of Beacon do not have it. |
+| `beacon.requestAll(requests)` | Sends up to 16 requests at the same time and returns their answers in the same order. Each request has the options of `beacon.request` and the identifier of its `setting`. A request without an answer has `{ error }` in place of its answer and does not affect the others. Older versions of Beacon do not have it. |
 | `beacon.post(setting, data)` | Short for a `POST` request with a body to the address itself. Sends the data as JSON. Needs only `permissions.send`. |
 | `beacon.settings` | The values of the settings of the type `text` by identifier. A setting without a value is `undefined`. |
 | `beacon.save(value)` | Keeps a JSON value of up to 1 MB for the next runs, in place of the last one. Do not save secrets. |
@@ -206,7 +206,17 @@ if (response.status !== 200) throw new Error("The webhook failed.");
 | `path` | Names separated by `/` that are added to the address, without `/` at the start or the end. Beacon encodes them and refuses `..`. |
 | `query` | An object with texts, numbers, and booleans. Beacon encodes it. |
 | `body` | Any JSON value. Not for `GET`. |
-| `timeout` | How many seconds to wait for the answer before the call throws, so that the script can go on. The limit of 30 seconds for a run still applies. In `beacon.requestAll`, the shortest one counts for all requests. |
+| `timeout` | How many seconds to wait for the answer before the call throws, so that the script can go on. The limit of 30 seconds for a run still applies. |
+
+To send several requests at the same time, also to different addresses, name the setting in each:
+
+```js
+const answers = beacon.requestAll([
+  { setting: "api", path: "projects" },
+  { setting: "status", path: "summary", timeout: 5 },
+]);
+const failed = answers.filter(({ error }) => error);
+```
 
 Beacon follows redirects only within the same server. For any other, the script gets the answer with the status of the redirect, without its `location`. An answer can have up to 1 MB. A request that gets no answer in time may still have arrived, so do not report that it failed.
 
