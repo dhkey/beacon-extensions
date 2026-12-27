@@ -9,7 +9,7 @@ Extensions add new commands to [Beacon](https://github.com/beacon-macos/Beacon),
 | [Visual Studio Code](extensions/vscode/README.md) | Open Recent Project | Search your recent Visual Studio Code folders and workspaces, then open one in Visual Studio Code. |
 | [Zed](extensions/zed/README.md) | Open Recent Project | Search your recent Zed folders, then open one in Zed. |
 | [Translate](extensions/translate/README.md) | Translate to Czech, Translate to English | Translate Russian text as you type, then paste the translation with `Return`. Needs [your own webhook](extensions/translate/README.md#webhook). |
-| [Make](extensions/make/README.md) | Run Scenario | Search your active Make scenarios, then run one. Needs [an API token](extensions/make/README.md#setup). |
+| [Make](extensions/make/README.md) | Run Scenario | Search your active Make scenarios, then run one and see its output. Needs [an API token](extensions/make/README.md#setup). |
 
 The README of each extension describes its commands, settings, permissions, and limits.
 
