@@ -2,7 +2,7 @@
   "id": "make",
   "name": "Make",
   "description": "Run your Make scenarios and see their output.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "beacon-macos",
   "icon": { "symbol": "point.3.connected.trianglepath.dotted" },
   "main": "main.js",
@@ -31,6 +31,6 @@
     }
   ],
   "permissions": {
-    "send": true
+    "request": true
   }
 }
