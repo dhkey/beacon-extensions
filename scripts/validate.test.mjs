@@ -38,6 +38,17 @@ test("accepts a live command that sends data", (t) => {
   assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
 });
 
+test("accepts text settings, optional settings, and authentication schemes", (t) => {
+  const text = { id: "name", title: "Name", type: "text", optional: true };
+  const secret = { ...SECRET, header: "Authorization", scheme: "Bearer" };
+  for (const change of [
+    { settings: [text], permissions: {} },
+    { settings: [SETTING, secret, text], permissions: { send: true } },
+  ]) {
+    assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
+  }
+});
+
 test("accepts the extensions in this repository", () => {
   assert.deepEqual(validate(path.dirname(import.meta.dirname)), []);
 });
