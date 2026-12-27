@@ -4,15 +4,15 @@
       "id": "make",
       "name": "Make",
       "description": "Run your Make scenarios and see their output.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "icon": {
         "symbol": "point.3.connected.trianglepath.dotted"
       },
       "permissions": {
-        "send": true
+        "request": true
       },
       "sha256": {
-        "manifest": "b18fb8b177fa1d56a75b423b9e67524160a4aa4de06b33823511737226694f22",
+        "manifest": "3d828443232cdf8fb5470fe60d34f94e1c5cc5ca3aee9ac4276afb58bfe46a20",
         "main": "b46e887e2e8f3fe65255425b6ed20bb8d0ac7d9545ea05c0ffdb74277f9fbebf"
       }
     },

@@ -37,7 +37,7 @@ Give the token no other scopes.
 
 | Permission | Why |
 | --- | --- |
-| Exchange data with the address in its settings | To list your scenarios, run the one you choose, and read its output. |
+| Send every kind of request to the address in its settings and below it | To list your scenarios, run the one you choose, and read its output. |
 
 ## Limits
 
