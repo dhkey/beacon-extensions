@@ -38,6 +38,13 @@ test("accepts a live command that sends data", (t) => {
   assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
 });
 
+test("accepts the permission for every kind of request", (t) => {
+  for (const permissions of [{ request: true }, { send: true, request: true }]) {
+    const manifest = { ...MANIFEST, settings: [SETTING, SECRET], permissions };
+    assert.deepEqual(validate(repository(t, { manifest })), []);
+  }
+});
+
 test("accepts text settings, optional settings, and authentication schemes", (t) => {
   const text = { id: "name", title: "Name", type: "text", optional: true };
   const secret = { ...SECRET, header: "Authorization", scheme: "Bearer" };
@@ -77,6 +84,8 @@ for (const [name, change] of Object.entries({
   "an unknown permission": { permissions: { network: true } },
   "a send permission that is not true": { settings: [SETTING], permissions: { send: "yes" } },
   "a send permission without settings": { permissions: { send: true } },
+  "a request permission that is not true": { settings: [SETTING], permissions: { request: "yes" } },
+  "a request permission without settings": { permissions: { request: true } },
   "settings without the send permission": { settings: [SETTING] },
   "two settings with one identifier": { settings: [SETTING, SETTING], permissions: { send: true } },
   "a setting of an unknown type": { settings: [{ ...SETTING, type: "text" }], permissions: { send: true } },

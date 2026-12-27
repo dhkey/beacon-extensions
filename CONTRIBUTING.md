@@ -61,7 +61,10 @@ Beacon shows the permissions before the extension is installed and refuses every
 | `read` | Files, or folders with everything in them, inside `~/Library/Application Support/<application>/`. Name the exact file when you can. The data of browsers, password managers, wallets, and messengers cannot be read. |
 | `applications` | Bundle identifiers of the applications that results open paths in. Terminals and other applications that run files are not allowed. |
 | `hosts` | Hosts that results link to, such as `github.com`. Subdomains are listed separately. |
-| `send` | `true` if the script calls `beacon.request` or `beacon.post`. Needs a setting with an address, and the other way around. |
+| `send` | `true` if the script only calls `beacon.post`, which sends data to the exact addresses in the settings. |
+| `request` | `true` if the script calls `beacon.request`, which can read, change, and delete data at these addresses and below them. Also allows `beacon.post`. |
+
+A setting with an address needs `send` or `request`, and the other way around.
 
 [SECURITY.md](SECURITY.md) explains the reasons for these limits.
 
@@ -141,8 +144,8 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
-| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase. Throws without `permissions.send`, without an answer, or when the requests of one run take more than 30 seconds. |
-| `beacon.post(setting, data)` | Short for a `POST` request with a body to the address itself. Sends the data as JSON. |
+| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase. Throws without `permissions.request`, without an answer, or when the requests of one run take more than 30 seconds. |
+| `beacon.post(setting, data)` | Short for a `POST` request with a body to the address itself. Sends the data as JSON. Needs only `permissions.send`. |
 | `beacon.settings` | The values of the settings of the type `text` by identifier. A setting without a value is `undefined`. |
 | `beacon.save(value)` | Keeps a JSON value of up to 1 MB for the next runs, in place of the last one. Do not save secrets. |
 | `beacon.load()` | The saved value, or `null`. |
@@ -154,7 +157,7 @@ Reviewers must be able to see what a script does, so `node scripts/validate.mjs`
 
 ### Settings and requests
 
-An extension that needs something from the person declares settings. One that uses a service, such as a webhook or an API, has a setting for its address and asks for `permissions.send`:
+An extension that needs something from the person declares settings. One that uses a service, such as a webhook or an API, has a setting for its address and asks for `permissions.request`, or for `permissions.send` if `beacon.post` is enough:
 
 ```json
 "settings": [
@@ -162,7 +165,7 @@ An extension that needs something from the person declares settings. One that us
   { "id": "token", "title": "Token", "type": "secret", "header": "Authorization", "scheme": "Bearer" },
   { "id": "language", "title": "Language", "type": "text", "optional": true }
 ],
-"permissions": { "send": true }
+"permissions": { "request": true }
 ```
 
 Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value, except those with `"optional": true`. Scripts see only the values of texts. There are three types:
@@ -190,7 +193,9 @@ if (response.status !== 200) throw new Error("The webhook failed.");
 | `query` | An object with texts, numbers, and booleans. Beacon encodes it. |
 | `body` | Any JSON value. Not for `GET`. |
 
-Older versions of Beacon install the extension too, but have neither `beacon.request` nor `beacon.registerAction`. Register actions with `beacon.registerAction?.(…)`, and check in the command: `if (!beacon.request) throw new Error("Update Beacon to use this extension.");`.
+Beacon follows redirects only within the same server. For any other, the script gets the answer with the status of the redirect, without its `location`. An answer can have up to 1 MB. A request that gets no answer in time may still have arrived, so do not report that it failed.
+
+Versions of Beacon without `beacon.request` refuse to install an extension that asks for `request` without `send`. They install others, but have no actions, so register actions with `beacon.registerAction?.(…)`.
 
 ### `README.md`
 
