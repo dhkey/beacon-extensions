@@ -8,7 +8,7 @@ Measures the speed of your internet connection.
 | --- | --- |
 | Test Internet Speed | Offers to start a test and shows the result of the last one. |
 
-- `Return` on **Start Test** measures the ping, the download speed, and the upload speed, and shows them while it measures. It takes about 15 seconds, or up to 25 when the connection pauses.
+- `Return` on **Start Test** measures the ping, the download speed, and the upload speed, and shows them while it measures. It takes about 15 seconds, or up to 25 when the connection pauses. You can close Beacon meanwhile: when you open it again, the test is still there.
 - `Return` on a result copies it.
 - `Esc` goes back.
 
@@ -35,6 +35,6 @@ To change it, open **Beacon Settings**, then the settings of Speed Test under **
 
 - Versions of Beacon that cannot show progress show the result only at the end.
 - A faster connection uses more data: about 65 MB in each direction at 100 Mbps, and at most about 200 MB.
-- The test downloads or uploads up to 16 parts of 1 MB at once and shows the speed that nine of ten such batches do not exceed. It leaves out batches that stop for 2 seconds, so pauses of a weak connection change the result little, even when you notice them.
+- The test downloads or uploads up to 16 parts of 1 MB at once and shows the speed that nine of ten such batches do not exceed. While it measures, it shows the speed of the last batch. It leaves out batches that stop for a second, so pauses of a weak connection change the result little, even when you notice them.
 - Beacon itself limits downloads to several hundred Mbps, so a faster connection shows less than it can do. Versions of Beacon that send one request at a time show less than that.
 - The result includes everything else that uses the connection during the test.

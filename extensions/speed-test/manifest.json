@@ -11,7 +11,8 @@
       "id": "test-speed",
       "title": "Test Internet Speed",
       "subtitle": "Speed Test",
-      "placeholder": "Search speed test"
+      "placeholder": "Search speed test",
+      "resumable": true
     }
   ],
   "settings": [

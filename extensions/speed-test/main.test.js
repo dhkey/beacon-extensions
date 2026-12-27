@@ -68,6 +68,24 @@ test("goes on after a request without an answer", () => {
   assert.throws(() => run({ delay: offline }), /appears to be offline/);
 });
 
+test("shows the current speed and goes on when one of several requests stalls", () => {
+  let batches = 0;
+  const { items, shown } = run({ download: 900, upload: 900, losesOne: () => batches++ % 4 === 3 });
+  assert.equal(items[0].title, "900 Mbps");
+  const speeds = shown.filter(([{ subtitle }]) => subtitle.endsWith("measuring…")).map(([{ title }]) => title);
+  assert.ok(new Set(speeds.slice(1)).size > 1);
+  assert.ok(!speeds.slice(1).includes("0.0 Mbps"));
+});
+
+test("shows the speed about twice a second", () => {
+  const { shownAt } = run();
+  assert.ok(shownAt.every((time, index) => index === 0 || time - shownAt[index - 1] <= 600));
+});
+
+test("measures a connection that is too slow for the smallest batch", () => {
+  assert.equal(run({ download: 0.2, upload: 0.2 }).items[0].title, "0.2 Mbps");
+});
+
 test("sends up to 16 requests at once over a fast connection", () => {
   const { batches, items } = run({ download: 900, upload: 900 });
   assert.equal(items[0].title, "900 Mbps");
@@ -117,6 +135,7 @@ function run({
   download = 100,
   upload = 20,
   delay = () => 30,
+  losesOne = () => false,
   headers = { "server-timing": "cfSpeedEdge;dur=3, cfSpeedWorker;dur=7, cfL4;desc=\"?rtt=21480\"" },
   answer,
   ...changes
@@ -124,6 +143,7 @@ function run({
   const handlers = {};
   const requests = [];
   const shown = [];
+  const shownAt = [];
   let now = 0;
   const batches = [];
   let start = 0;
@@ -137,13 +157,21 @@ function run({
     assert.ok(list.every(({ method }) => method === (isUpload ? "POST" : undefined)));
     const time = delay() + (sizes.reduce((sum, size) => sum + size, 0) * 8) / 1000 / (isUpload ? upload : download);
     now += Math.min(time, list[0].timeout * 1000);
+    if (list.length > 1 && losesOne()) {
+      now = start + list[0].timeout * 1000;
+      const answers = sizes.map((size) => ({ status: 200, headers, text: isUpload ? "" : "0".repeat(size) }));
+      return [...answers.slice(1), { error: "The answer took too long." }];
+    }
     if (time > list[0].timeout * 1000) return list.map(() => ({ error: "The answer took too long." }));
     return sizes.map((size) => ({ status: 200, headers, text: isUpload ? "" : "0".repeat(size), ...answer }));
   };
   const beacon = {
     registerCommand: (id, handler) => { handlers[id] = handler; },
     registerAction: (id, handler) => { handlers[id] = handler; },
-    show: (items) => { shown.push(JSON.parse(JSON.stringify(items))); },
+    show: (items) => {
+      shown.push(JSON.parse(JSON.stringify(items)));
+      shownAt.push(now);
+    },
     load: () => saved,
     save: (value) => { saved = JSON.parse(JSON.stringify(value)); },
     request: (setting, options) => {
@@ -162,5 +190,5 @@ function run({
   }
   vm.runInNewContext(script, { beacon, Date: FakeDate });
   const items = JSON.parse(JSON.stringify(handlers[name]()));
-  return { items, requests, batches, shown, saved, elapsed: now };
+  return { items, requests, batches, shown, shownAt, saved, elapsed: now };
 }

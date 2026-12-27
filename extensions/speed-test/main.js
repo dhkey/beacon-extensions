@@ -4,7 +4,8 @@ const LARGEST_BATCH = beacon.requestAll ? 16 * REQUEST_SIZE : REQUEST_SIZE;
 const BATCH_TIME = 500;
 const TRANSFER_TIME = 5000;
 const MAXIMUM_TRANSFER_TIME = 11_000;
-const TIMEOUT = 2;
+const PING_TIMEOUT = 2;
+const TRANSFER_TIMEOUT = 1;
 const MAXIMUM_DATA = 200_000_000;
 const PING_COUNT = 5;
 
@@ -33,12 +34,12 @@ beacon.registerAction?.("run-test", () => {
 
   // The first request also opens the connection, so it says nothing about the ping.
   show("ping");
-  attempt(() => download(0));
+  download(0, PING_TIMEOUT);
   const pings = [];
   for (let count = 0; count < PING_COUNT; count += 1) {
-    const answer = attempt(() => download(0));
-    if (!answer) continue;
-    pings.push(answer);
+    const batch = download(0, PING_TIMEOUT);
+    if (!batch.isComplete) continue;
+    pings.push(batch);
     show("ping", median(pings.map(({ time, serverTime }) => Math.max(time - serverTime, 1))));
   }
   if (pings.length === 0) throw unstable();
@@ -79,63 +80,58 @@ function testItem(title) {
 }
 
 /**
- * Reports the speed in megabits per second that about nine of ten batches do not exceed. Whatever disturbs a batch, such as
- * a pause of the Wi-Fi, makes it slower, so an average would say less about the connection than its best batches.
+ * Reports the speed of every batch in megabits per second, and at the end the one that about nine of ten do not exceed.
+ * Whatever disturbs a batch, such as a pause of the Wi-Fi, makes it slower, so an average would say less about the
+ * connection than its best batches.
  */
 function measure(transfer, delay, report) {
-  const batchSpeed = (size) => {
-    const answer = attempt(() => transfer(size));
-    return answer && (size * 8) / 1000 / Math.max(answer.time - delay, 1);
-  };
+  // On a connection with a long delay, even a small batch takes longer.
+  const timeout = TRANSFER_TIMEOUT + (2 * delay) / 1000;
+  const speedOf = ({ size, time }) => (size * 8) / 1000 / Math.max(time - delay, 1);
   report();
   // The first batch is too small to be exact and only tells how large the next one should be.
-  let current = batchSpeed(SMALLEST_BATCH) ?? 0;
+  const first = transfer(SMALLEST_BATCH, timeout);
+  let best = first.isComplete ? speedOf(first) : 0;
   const start = Date.now();
   const speeds = [];
+  let share = 1;
   let lostTime = 0;
   let data = 0;
   let elapsed;
   do {
-    const size = Math.round(Math.min(Math.max((current * 1000 * BATCH_TIME) / 8, SMALLEST_BATCH), LARGEST_BATCH));
-    const batchStart = Date.now();
-    const result = batchSpeed(size);
-    if (result === undefined) {
-      lostTime += Date.now() - batchStart;
+    const wanted = (best * 1000 * BATCH_TIME) / 8;
+    const size = Math.round(Math.min(Math.max(wanted, SMALLEST_BATCH), LARGEST_BATCH) * share);
+    const batch = transfer(size, timeout);
+    if (batch.isComplete) {
+      speeds.push(speedOf(batch));
+      best = speeds.sort((left, right) => left - right)[Math.round((speeds.length - 1) * 0.9)];
+      share = Math.min(share * 2, 1);
     } else {
-      speeds.push(result);
-      current = speeds.sort((left, right) => left - right)[Math.round((speeds.length - 1) * 0.9)];
-      report(current);
+      lostTime += batch.time;
+      share = Math.max(share / 2, 1 / 8);
     }
+    if (batch.size > 0) report(speedOf(batch));
     data += size;
     elapsed = Date.now() - start;
   } while (elapsed - lostTime < TRANSFER_TIME && elapsed < MAXIMUM_TRANSFER_TIME && data < MAXIMUM_DATA);
   if (speeds.length === 0) throw unstable();
-}
-
-/** Returns nothing when the connection paused for so long that the test should go on without the answer. */
-function attempt(transfer) {
-  const start = Date.now();
-  try {
-    return transfer();
-  } catch (error) {
-    if (Date.now() - start < TIMEOUT * 1000) throw error;
-    return undefined;
-  }
+  report(best);
 }
 
 function unstable() {
   return new Error("The connection is too slow or unstable to measure. Try again.");
 }
 
-function download(size) {
+function download(size, timeout) {
   const parts = split(size);
-  const answers = send(parts.map((bytes) => ({ path: "__down", query: { bytes }, timeout: TIMEOUT })));
-  if (answers.some(({ text }, index) => text.length !== parts[index])) throw wrongServer();
-  return summary(answers);
+  const batch = send(parts.map((bytes) => ({ path: "__down", query: { bytes } })), timeout);
+  if (batch.answers.some(({ text }, index) => text !== undefined && text.length !== parts[index])) throw wrongServer();
+  return summary(batch, parts);
 }
 
-function upload(size) {
-  return summary(send(split(size).map((bytes) => ({ method: "POST", path: "__up", body: "0".repeat(bytes), timeout: TIMEOUT }))));
+function upload(size, timeout) {
+  const parts = split(size);
+  return summary(send(parts.map((bytes) => ({ method: "POST", path: "__up", body: "0".repeat(bytes) })), timeout), parts);
 }
 
 function split(size) {
@@ -143,25 +139,38 @@ function split(size) {
   return Array.from({ length: count }, (_, index) => Math.floor((size + index) / count));
 }
 
-function send(requests) {
+/** Requests that get no answer in time have an `error`. Any other problem ends the test. */
+function send(requests, timeout) {
   const start = Date.now();
-  const answers = beacon.requestAll?.(requests.map((options) => ({ setting: "server", ...options })))
-    ?? requests.map((options) => beacon.request("server", options));
+  const answers = beacon.requestAll?.(requests.map((options) => ({ setting: "server", timeout, ...options })))
+    ?? requests.map((options) => request({ timeout, ...options }));
   const time = Date.now() - start;
   for (const { status, error } of answers) {
-    if (error) throw new Error(error);
+    if (error && time < timeout * 1000) throw new Error(error);
+    if (error) continue;
     if (status === 429) throw new Error("The server allows no more tests for now. Try again later.");
     if (status >= 500) throw new Error(`The server answered with an error (HTTP ${status}).`);
     if (status !== 200) throw wrongServer();
   }
-  return answers.map((answer) => ({ time, ...answer }));
+  return { answers, time };
+}
+
+function request(options) {
+  try {
+    return beacon.request("server", options);
+  } catch (error) {
+    return { error: error.message };
+  }
 }
 
 /** The requests start together, so the longest one takes as long as all of them. */
-function summary(answers) {
+function summary({ answers, time }, parts) {
+  const isComplete = answers.every(({ error }) => !error);
   return {
-    time: Math.max(...answers.map(({ time }) => time)),
-    serverTime: serverTime(answers[0].headers["server-timing"] ?? ""),
+    isComplete,
+    size: parts.reduce((total, bytes, index) => (answers[index].error ? total : total + bytes), 0),
+    time: isComplete ? Math.max(...answers.map((answer) => answer.time ?? time)) : time,
+    serverTime: serverTime(answers[0].headers?.["server-timing"] ?? ""),
   };
 }
 
