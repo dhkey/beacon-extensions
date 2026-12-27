@@ -61,6 +61,7 @@ Beacon shows the permissions before the extension is installed and refuses every
 | `read` | Files, or folders with everything in them, inside `~/Library/Application Support/<application>/`. Name the exact file when you can. The data of browsers, password managers, wallets, and messengers cannot be read. |
 | `applications` | Bundle identifiers of the applications that results open paths in. Terminals and other applications that run files are not allowed. |
 | `hosts` | Hosts that results link to, such as `github.com`. Subdomains are listed separately. |
+| `servers` | Hosts of the default addresses in the settings, such as `api.example.com`, and no others. Beacon shows them before the person installs the extension. |
 | `send` | `true` if the script only calls `beacon.post`, which sends data to the exact addresses in the settings. |
 | `request` | `true` if the script calls `beacon.request`, which can read, change, and delete data at these addresses and below them. Also allows `beacon.post`. |
 
@@ -130,6 +131,15 @@ beacon.registerAction("start-job", (id) => {
 });
 ```
 
+A script that takes long can show results before it returns the last ones:
+
+```js
+beacon.registerAction("count", () => {
+  beacon.show?.([{ title: "Counting…", action: { type: "close" } }]);
+  return [{ title: String(countEverything()), action: { type: "close" } }];
+});
+```
+
 A command runs as soon as the person opens it or types, so it must only read. Put everything that changes something into an action.
 
 ### Script API
@@ -140,11 +150,13 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | --- | --- |
 | `beacon.registerCommand(id, handler)` | Registers the handler for a command in the manifest. |
 | `beacon.registerAction(id, handler)` | Registers the handler for an [action](#actions). |
+| `beacon.show(results)` | Shows results while the handler still runs, in place of those it showed before. They follow the same rules as those that it returns. Keep their number and order, so that the selection stays in place. Older versions of Beacon do not have it, so call `beacon.show?.(…)`. |
 | `beacon.homeDirectory` | The user's home directory. |
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
-| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase. Throws without `permissions.request`, without an answer, or when the requests of one run take more than 30 seconds. |
+| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text, time }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase, and `time` is how many milliseconds the whole answer took. Throws without `permissions.request`, without an answer, or when the requests of one run take more than 30 seconds. |
+| `beacon.requestAll(setting, list)` | Sends up to 16 requests at the same time, each with the options of `beacon.request`, and returns their answers in the same order once all have arrived. Throws if one of them gets no answer. Older versions of Beacon do not have it. |
 | `beacon.post(setting, data)` | Short for a `POST` request with a body to the address itself. Sends the data as JSON. Needs only `permissions.send`. |
 | `beacon.settings` | The values of the settings of the type `text` by identifier. A setting without a value is `undefined`. |
 | `beacon.save(value)` | Keeps a JSON value of up to 1 MB for the next runs, in place of the last one. Do not save secrets. |
@@ -172,7 +184,7 @@ Beacon shows the settings under **Extensions** in Beacon Settings, and opens the
 
 | Type | Description |
 | --- | --- |
-| `url` | An `https` address. Scripts can send requests only to it and the paths below it. Add `"secret": true` if the address works like a password, as those of many webhooks do. |
+| `url` | An `https` address. Scripts can send requests only to it and the paths below it. Add `"secret": true` if the address works like a password, as those of many webhooks do. With `"default": "https://api.example.com"`, the extension uses that address until the person enters another one, so it works right after it is installed. Its host has to be in `permissions.servers`. It cannot have a port or be secret. |
 | `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension, after `scheme` and a space if there is one. Needs a `url` setting. |
 | `text` | Up to 512 characters, which the script reads from `beacon.settings`. Not for secrets. |
 
@@ -194,8 +206,11 @@ if (response.status !== 200) throw new Error("The webhook failed.");
 | `path` | Names separated by `/` that are added to the address, without `/` at the start or the end. Beacon encodes them and refuses `..`. |
 | `query` | An object with texts, numbers, and booleans. Beacon encodes it. |
 | `body` | Any JSON value. Not for `GET`. |
+| `timeout` | How many seconds to wait for the answer before the call throws, so that the script can go on. The limit of 30 seconds for a run still applies. In `beacon.requestAll`, the shortest one counts for all requests. |
 
 Beacon follows redirects only within the same server. For any other, the script gets the answer with the status of the redirect, without its `location`. An answer can have up to 1 MB. A request that gets no answer in time may still have arrived, so do not report that it failed.
+
+Versions of Beacon without support for `default` ask the person for the address.
 
 Versions of Beacon without `beacon.request` refuse to install an extension that asks for `request` without `send`. They install others, but have no actions, so register actions with `beacon.registerAction?.(…)`.
 

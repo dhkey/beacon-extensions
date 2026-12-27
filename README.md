@@ -37,11 +37,11 @@ Commands are regular launcher results, so you can also add them to your favorite
 
 An extension is a small folder with a manifest that describes its commands and a JavaScript file that implements them. When you install one, Beacon downloads these two files from this repository and stores them in `~/Library/Application Support/Beacon/Extensions`.
 
-When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link, copies or pastes text, or runs another part of the script. Extensions cannot run other programs or access the network, except to exchange data with the addresses that you enter in their settings.
+When you run a command, Beacon runs the extension's script with the JavaScriptCore engine built into macOS. The script can read files and SQLite databases and returns a list of results. Each result opens a path in an application or a link, copies or pastes text, or runs another part of the script. Extensions cannot run other programs or access the network, except to exchange data with the addresses in their settings, which you enter unless the extension comes with one.
 
 ## Security
 
-Each extension declares the files it reads, the applications it opens items in, and the sites it links to. Beacon shows this list before you install or update the extension and refuses everything else. Every change is checked automatically and reviewed before it is merged, and Beacon installs only files that match the digests in `catalog.json`.
+Each extension declares the files it reads, the applications it opens items in, the sites it links to, and the servers it comes with. Beacon shows this list before you install or update the extension and refuses everything else. Every change is checked automatically and reviewed before it is merged, and Beacon installs only files that match the digests in `catalog.json`.
 
 Beacon versions that do not show permissions on the Extensions page do not enforce them, so update Beacon first. [SECURITY.md](SECURITY.md) describes the limits and how to report a problem.
 
