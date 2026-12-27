@@ -166,10 +166,16 @@ function checkManifest(manifest, folderName, place, report) {
     read: list(isReadablePath),
     applications: list(isAllowedApplication),
     hosts: list(isHost),
+    servers: list(isHost),
     send: optional((value) => value === true),
     request: optional((value) => value === true),
   }, `${place} permissions`, report);
   const settings = Array.isArray(manifest.settings) ? manifest.settings : [];
+  const servers = Array.isArray(manifest.permissions.servers) ? manifest.permissions.servers : [];
+  const defaultHosts = new Set(settings.map((setting) => defaultHost(setting?.default)).filter(Boolean));
+  if (defaultHosts.size !== servers.length || !servers.every((host) => defaultHosts.has(host))) {
+    report(place, "“servers” must name the hosts of the default addresses in the settings, and no others");
+  }
   const hasAddress = settings.some((setting) => setting?.type === "url");
   const usesAddresses = manifest.permissions.send !== undefined || manifest.permissions.request !== undefined;
   if (hasAddress !== usesAddresses) {
@@ -232,6 +238,7 @@ function isCommand(value) {
     placeholder: optional(isLabel),
     live: optional((live) => typeof live === "boolean"),
     liveDelay: optional((delay) => value.live === true && typeof delay === "number" && delay >= 0.3 && delay <= 5),
+    resumable: optional((resumable) => typeof resumable === "boolean"),
   };
   return isObject(value) && hasOnly(value, fields);
 }
@@ -244,11 +251,20 @@ function isSetting(value) {
     type: (type) => ["url", "secret", "text"].includes(type),
     optional: optional((isOptional) => typeof isOptional === "boolean"),
     secret: optional((secret) => value.type === "url" && typeof secret === "boolean"),
+    default: optional((address) => value.type === "url" && value.secret !== true && defaultHost(address) !== undefined),
     scheme: optional((scheme) => value.type === "secret" && typeof scheme === "string" && HEADER.test(scheme)),
     header: value.type === "secret"
       ? (header) => typeof header === "string" && HEADER.test(header) && !RESERVED_HEADERS.has(header.toLowerCase())
       : (header) => header === undefined,
   });
+}
+
+function defaultHost(address) {
+  if (typeof address !== "string" || !URL.canParse(address)) return undefined;
+  const { protocol, username, password, port, host, href } = new URL(address);
+  // The address has to be written the way it is read, so the reviewer sees the host that gets the requests.
+  const isPlain = href === address || href === `${address}/`;
+  return isPlain && protocol === "https:" && !username && !password && !port && isHost(host) ? host : undefined;
 }
 
 function isIcon(value) {

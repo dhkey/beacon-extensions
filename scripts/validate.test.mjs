@@ -31,7 +31,7 @@ const SECRET = { id: "token", title: "Token", type: "secret", header: "X-Token" 
 
 test("accepts a live command that sends data", (t) => {
   const change = {
-    commands: [{ id: "open", title: "Open", live: true, liveDelay: 1.5 }],
+    commands: [{ id: "open", title: "Open", live: true, liveDelay: 1.5, resumable: true }],
     settings: [SETTING, SECRET],
     permissions: { send: true },
   };
@@ -53,6 +53,14 @@ test("accepts text settings, optional settings, and authentication schemes", (t)
     { settings: [SETTING, secret, text], permissions: { send: true } },
   ]) {
     assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
+  }
+});
+
+test("accepts a default address on a declared server", (t) => {
+  for (const address of ["https://api.example.com", "https://api.example.com/v1"]) {
+    const settings = [{ ...SETTING, default: address }];
+    const permissions = { servers: ["api.example.com"], request: true };
+    assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, settings, permissions } })), []);
   }
 });
 
@@ -83,6 +91,26 @@ for (const [name, change] of Object.entries({
   "no permissions field": { permissions: undefined },
   "an unknown permission": { permissions: { network: true } },
   "a send permission that is not true": { settings: [SETTING], permissions: { send: "yes" } },
+  "a default address on an undeclared server": {
+    settings: [{ ...SETTING, default: "https://api.example.com" }], permissions: { request: true },
+  },
+  "a server without a default address": { settings: [SETTING], permissions: { servers: ["api.example.com"], request: true } },
+  ...Object.fromEntries(
+    [
+      "http://api.example.com", "https://api.example.com:8443", "https://me@api.example.com", "https://API.example.com",
+      "https://api.example.com/../a", "https://127.0.0.1", "api.example.com", 7,
+    ].map((address) => [`the default address ${address}`, {
+      settings: [
+        { ...SETTING, default: "https://api.example.com" },
+        { ...SETTING, id: "other", default: address },
+      ],
+      permissions: { servers: ["api.example.com"], request: true },
+    }]),
+  ),
+  "a secret default address": {
+    settings: [{ ...SETTING, secret: true, default: "https://api.example.com" }],
+    permissions: { servers: ["api.example.com"], request: true },
+  },
   "a send permission without settings": { permissions: { send: true } },
   "a request permission that is not true": { settings: [SETTING], permissions: { request: "yes" } },
   "a request permission without settings": { permissions: { request: true } },
@@ -94,6 +122,7 @@ for (const [name, change] of Object.entries({
   "a secret in a reserved header": { settings: [SETTING, { ...SECRET, header: "Host" }], permissions: { send: true } },
   "an address with a header": { settings: [{ ...SETTING, header: "X-Token" }], permissions: { send: true } },
   "a live command that is not a boolean": { commands: [{ id: "open", title: "Open", live: "yes" }] },
+  "a resumable command that is not a boolean": { commands: [{ id: "open", title: "Open", resumable: "yes" }] },
   "a delay that is too short": { commands: [{ id: "open", title: "Open", live: true, liveDelay: 0 }] },
   "a delay of a command that is not live": { commands: [{ id: "open", title: "Open", liveDelay: 1 }] },
   "an unknown field": { postinstall: "x" },
