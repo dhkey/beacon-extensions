@@ -238,6 +238,7 @@ function isCommand(value) {
     placeholder: optional(isLabel),
     live: optional((live) => typeof live === "boolean"),
     liveDelay: optional((delay) => value.live === true && typeof delay === "number" && delay >= 0.3 && delay <= 5),
+    resumable: optional((resumable) => typeof resumable === "boolean"),
   };
   return isObject(value) && hasOnly(value, fields);
 }

@@ -31,7 +31,7 @@ const SECRET = { id: "token", title: "Token", type: "secret", header: "X-Token" 
 
 test("accepts a live command that sends data", (t) => {
   const change = {
-    commands: [{ id: "open", title: "Open", live: true, liveDelay: 1.5 }],
+    commands: [{ id: "open", title: "Open", live: true, liveDelay: 1.5, resumable: true }],
     settings: [SETTING, SECRET],
     permissions: { send: true },
   };
@@ -122,6 +122,7 @@ for (const [name, change] of Object.entries({
   "a secret in a reserved header": { settings: [SETTING, { ...SECRET, header: "Host" }], permissions: { send: true } },
   "an address with a header": { settings: [{ ...SETTING, header: "X-Token" }], permissions: { send: true } },
   "a live command that is not a boolean": { commands: [{ id: "open", title: "Open", live: "yes" }] },
+  "a resumable command that is not a boolean": { commands: [{ id: "open", title: "Open", resumable: "yes" }] },
   "a delay that is too short": { commands: [{ id: "open", title: "Open", live: true, liveDelay: 0 }] },
   "a delay of a command that is not live": { commands: [{ id: "open", title: "Open", liveDelay: 1 }] },
   "an unknown field": { postinstall: "x" },

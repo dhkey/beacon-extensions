@@ -48,7 +48,7 @@ extensions/vscode/
 | `author` | Optional. |
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
-| `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). |
+| `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). With `"resumable": true`, closing the launcher does not leave the command; see [Actions](#actions). |
 | `settings` | Optional. Addresses, secrets, and texts that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
 | `permissions` | What the extension may read, open, and send. See below. |
 
@@ -139,6 +139,8 @@ beacon.registerAction("count", () => {
   return [{ title: String(countEverything()), action: { type: "close" } }];
 });
 ```
+
+Beacon starts on its home page each time it opens, so a person who closes it loses sight of a long action. Add `"resumable": true` to the command in the manifest to bring them back to it as it was, with everything that its actions have shown meanwhile, until they use a result after the action has ended or go back with Escape. Quitting Beacon ends the command. Older versions of Beacon ignore the field.
 
 A command runs as soon as the person opens it or types, so it must only read. Put everything that changes something into an action.
 
