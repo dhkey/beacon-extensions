@@ -17,11 +17,11 @@ An extension declares its `permissions` in `manifest.json`. Beacon shows them be
 | Offer items that copy or paste text | Pasted text must be the same as the title of the item. |
 | Offer items that run an action of its own script | The action has the same limits as a command, and runs only when the person chooses the item. |
 | Keep data between runs | One JSON value of up to 1 MB, which only this extension and the person's own account can read. Beacon deletes it with the extension. |
-| Read what the person types | Only while one of its own live commands is open. |
+| Read what the person types | Only while one of its own live commands is open, or when the person sends a message in one of its own chats. It gets the whole chat with each message. |
 | Exchange data | Only with the addresses in the extension's settings: those that the person entered, or defaults on the declared `servers`. With `send`, only `POST` requests to exactly these addresses; with `request`, every kind of request, also to the paths below them. Beacon follows no redirects to other servers. The script sees the answers, but not the addresses or the secrets that Beacon sends with each request. It can do whatever the secret allows, so ask for a token with as few rights as possible. |
-| Read its text settings | Only settings of the type `text`, which are not meant for secrets. |
+| Read its text settings | Only settings of the types `text` and `choice`, which are not meant for secrets. |
 
-It cannot otherwise use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds, and stops waiting for its requests after thirty. Nothing opens or runs an action until the person chooses the item. A command itself runs as soon as it is opened, so it must only read.
+It cannot otherwise use the network, write files, start programs, or keep running: Beacon stops a script or query after five seconds, and stops waiting for its requests after thirty, or after two minutes in a chat. Nothing opens or runs an action until the person chooses the item. A command itself runs as soon as it is opened, so it must only read.
 
 These limits are part of Beacon versions that show an extension's permissions on the Extensions page. Older versions ignore `permissions` and let extensions read every file, so the review below is their only protection.
 
