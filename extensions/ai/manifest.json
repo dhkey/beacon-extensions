@@ -1,0 +1,53 @@
+{
+  "id": "ai",
+  "name": "AI",
+  "description": "Chat with ChatGPT, using your own API key.",
+  "version": "1.0.0",
+  "author": "beacon-macos",
+  "icon": { "symbol": "sparkles" },
+  "main": "main.js",
+  "commands": [
+    {
+      "id": "chat",
+      "title": "AI Chat",
+      "subtitle": "Ask anything",
+      "placeholder": "Message",
+      "chat": true
+    }
+  ],
+  "settings": [
+    {
+      "id": "provider",
+      "title": "Provider",
+      "description": "The service that answers.",
+      "type": "choice",
+      "options": [{ "id": "chatgpt", "title": "ChatGPT" }]
+    },
+    {
+      "id": "api-key",
+      "title": "API key",
+      "description": "Create it at platform.openai.com under API keys.",
+      "type": "secret",
+      "header": "Authorization",
+      "scheme": "Bearer"
+    },
+    {
+      "id": "model",
+      "title": "Model",
+      "description": "Optional. Without it, gpt-6.2-sol answers.",
+      "type": "text",
+      "optional": true
+    },
+    {
+      "id": "chatgpt-address",
+      "title": "ChatGPT address",
+      "description": "Where messages are sent. Change it only for a proxy of your own.",
+      "type": "url",
+      "default": "https://api.openai.com/v1/responses"
+    }
+  ],
+  "permissions": {
+    "servers": ["api.openai.com"],
+    "send": true
+  }
+}
