@@ -239,6 +239,8 @@ function isCommand(value) {
     live: optional((live) => typeof live === "boolean"),
     liveDelay: optional((delay) => value.live === true && typeof delay === "number" && delay >= 0.3 && delay <= 5),
     resumable: optional((resumable) => typeof resumable === "boolean"),
+    chat: optional((chat) => typeof chat === "boolean"
+      && !(chat && (value.live || value.liveDelay !== undefined || value.resumable))),
   };
   return isObject(value) && hasOnly(value, fields);
 }
@@ -248,7 +250,7 @@ function isSetting(value) {
     id: (id) => typeof id === "string" && IDENTIFIER.test(id),
     title: isLabel,
     description: optional(isLabel),
-    type: (type) => ["url", "secret", "text"].includes(type),
+    type: (type) => ["url", "secret", "text", "choice"].includes(type),
     optional: optional((isOptional) => typeof isOptional === "boolean"),
     secret: optional((secret) => value.type === "url" && typeof secret === "boolean"),
     default: optional((address) => value.type === "url" && value.secret !== true && defaultHost(address) !== undefined),
@@ -256,7 +258,15 @@ function isSetting(value) {
     header: value.type === "secret"
       ? (header) => typeof header === "string" && HEADER.test(header) && !RESERVED_HEADERS.has(header.toLowerCase())
       : (header) => header === undefined,
+    options: value.type === "choice" ? areOptions : (options) => options === undefined,
   });
+}
+
+function areOptions(value) {
+  const fields = { id: (id) => typeof id === "string" && IDENTIFIER.test(id), title: isLabel };
+  return Array.isArray(value) && value.length > 0 && value.length <= 10
+    && value.every((option) => isObject(option) && hasOnly(option, fields))
+    && new Set(value.map(({ id }) => id)).size === value.length;
 }
 
 function defaultHost(address) {

@@ -48,8 +48,8 @@ extensions/vscode/
 | `author` | Optional. |
 | `icon` | Optional. One of `{ "app": "<bundle identifier>" }`, `{ "file": "<path>" }`, or `{ "symbol": "<SF Symbol name>" }`. |
 | `main` | Always `main.js`. |
-| `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). With `"resumable": true`, closing the launcher does not leave the command; see [Actions](#actions). |
-| `settings` | Optional. Addresses, secrets, and texts that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
+| `commands` | The commands that appear in the launcher. Each needs an `id` (same rules as the extension `id`) and a `title`. `subtitle` defaults to the extension name, and `placeholder` is the search field placeholder while the command is open. With `"live": true`, the command runs for the text the person types; see [Live commands](#live-commands). With `"resumable": true`, closing the launcher does not leave the command; see [Actions](#actions). With `"chat": true`, the command is a chat; see [Chats](#chats). |
+| `settings` | Optional. Addresses, secrets, texts, and choices that the person enters for the extension; see [Settings and requests](#settings-and-requests). |
 | `permissions` | What the extension may read, open, and send. See below. |
 
 ### Permissions
@@ -115,6 +115,23 @@ beacon.registerCommand("shout", (query) => [
 ]);
 ```
 
+### Chats
+
+A command with `"chat": true` in the manifest opens a chat. When the person sends a message, Beacon runs the handler with the messages so far, the newest last, and shows the text that it returns as the answer:
+
+```js
+beacon.registerCommand("chat", (messages) => {
+  // [{ role: "user", text: "Hi" }, { role: "assistant", text: "Hello!" }, { role: "user", text: "How are you?" }]
+  const response = beacon.post("server", { messages });
+  if (response.status !== 200) throw new Error("The server did not answer.");
+  return response.text;
+});
+```
+
+The answer must not be empty. Beacon renders bold, italic, and code in Markdown, and shows the address of a link without making it clickable. If the handler throws, the person can try again. The requests of one answer may take 120 seconds together instead of 30.
+
+Beacon keeps at most the last 200 messages and 1 MB of text, starting with one from the person, in memory until the person starts a new chat or quits Beacon, and never saves them. A chat cannot be `live` or `resumable`, and does not use `beacon.show` or actions. Versions of Beacon before 1.20 do not support chats.
+
 ### Actions
 
 An action is a part of the script that runs when the person chooses a result, such as to start something or to open a list inside a list. It gets the `argument` of the result, which is text, and returns results like a command. Beacon shows them in place of the list, and `Esc` goes back to it.
@@ -157,10 +174,10 @@ Beacon evaluates the script in a fresh JavaScriptCore context each time a comman
 | `beacon.fileExists(path)` | Whether a file or folder exists. |
 | `beacon.readFile(path)` | A UTF-8 file's contents, or `null` if it cannot be read. Throws if `permissions.read` does not include it. |
 | `beacon.querySQLite(path, sql)` | Rows from a SQLite database opened read-only, as objects keyed by column name. Throws on failure or if `permissions.read` does not include the database. Only `SELECT` is allowed. The path can also be `file:<encoded path>?immutable=1`. |
-| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text, time }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase, and `time` is how many milliseconds the whole answer took. Throws without `permissions.request`, without an answer, or when the requests of one run take more than 30 seconds. |
+| `beacon.request(setting, options)` | Sends a request to the address in the setting with this identifier, and returns `{ status, headers, text, time }`; see [Settings and requests](#settings-and-requests). The names of the headers are lowercase, and `time` is how many milliseconds the whole answer took. Throws without `permissions.request`, without an answer, or when the requests of one run take more than 30 seconds, or 120 in a [chat](#chats). |
 | `beacon.requestAll(requests)` | Sends up to 16 requests at the same time and returns their answers in the same order. Each request has the options of `beacon.request` and the identifier of its `setting`. A request without an answer has `{ error }` in place of its answer and does not affect the others. Older versions of Beacon do not have it. |
 | `beacon.post(setting, data)` | Short for a `POST` request with a body to the address itself. Sends the data as JSON. Needs only `permissions.send`. |
-| `beacon.settings` | The values of the settings of the type `text` by identifier. A setting without a value is `undefined`. |
+| `beacon.settings` | The values of the settings of the types `text` and `choice` by identifier. A setting without a value is `undefined`. |
 | `beacon.save(value)` | Keeps a JSON value of up to 1 MB for the next runs, in place of the last one. Do not save secrets. |
 | `beacon.load()` | The saved value, or `null`. |
 | `console.log(...)` | Writes to Beacon's standard output. |
@@ -182,13 +199,14 @@ An extension that needs something from the person declares settings. One that us
 "permissions": { "request": true }
 ```
 
-Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value, except those with `"optional": true`. Scripts see only the values of texts. There are three types:
+Beacon shows the settings under **Extensions** in Beacon Settings, and opens them when the person runs a command before every setting has a value, except those with `"optional": true`. Scripts see only the values of texts and choices. There are four types:
 
 | Type | Description |
 | --- | --- |
 | `url` | An `https` address. Scripts can send requests only to it and the paths below it. Add `"secret": true` if the address works like a password, as those of many webhooks do. With `"default": "https://api.example.com"`, the extension uses that address until the person enters another one, so it works right after it is installed. Its host has to be in `permissions.servers`. It cannot have a port or be secret. |
 | `secret` | A password or token, which Beacon sends in the header named in `header` with every request of the extension, after `scheme` and a space if there is one. Needs a `url` setting. |
 | `text` | Up to 512 characters, which the script reads from `beacon.settings`. Not for secrets. |
+| `choice` | One of up to ten `options`, such as `"options": [{ "id": "fast", "title": "Fast" }]`. The script reads the `id` of the chosen one from `beacon.settings`. The first is the default. Versions of Beacon before 1.20 refuse to install an extension that has a choice. |
 
 Beacon encrypts settings of the type `secret` and addresses with `"secret": true`, and does not show them again. It saves and shows everything else as plain text, so mark every address that others must not see.
 
@@ -208,7 +226,7 @@ if (response.status !== 200) throw new Error("The webhook failed.");
 | `path` | Names separated by `/` that are added to the address, without `/` at the start or the end. Beacon encodes them and refuses `..`. |
 | `query` | An object with texts, numbers, and booleans. Beacon encodes it. |
 | `body` | Any JSON value. Not for `GET`. |
-| `timeout` | How many seconds to wait for the answer before the call throws, so that the script can go on. The limit of 30 seconds for a run still applies. |
+| `timeout` | How many seconds to wait for the answer before the call throws, so that the script can go on. The limit of 30 seconds for a run, or 120 in a chat, still applies. |
 
 To send several requests at the same time, also to different addresses, name the setting in each:
 

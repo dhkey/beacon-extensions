@@ -56,6 +56,13 @@ test("accepts text settings, optional settings, and authentication schemes", (t)
   }
 });
 
+const CHOICE = { id: "provider", title: "Provider", type: "choice", options: [{ id: "one", title: "One" }] };
+
+test("accepts a chat with a choice in its settings", (t) => {
+  const change = { commands: [{ id: "open", title: "Open", chat: true }], settings: [CHOICE], permissions: {} };
+  assert.deepEqual(validate(repository(t, { manifest: { ...MANIFEST, ...change } })), []);
+});
+
 test("accepts a default address on a declared server", (t) => {
   for (const address of ["https://api.example.com", "https://api.example.com/v1"]) {
     const settings = [{ ...SETTING, default: address }];
@@ -123,6 +130,14 @@ for (const [name, change] of Object.entries({
   "an address with a header": { settings: [{ ...SETTING, header: "X-Token" }], permissions: { send: true } },
   "a live command that is not a boolean": { commands: [{ id: "open", title: "Open", live: "yes" }] },
   "a resumable command that is not a boolean": { commands: [{ id: "open", title: "Open", resumable: "yes" }] },
+  "a chat that is not a boolean": { commands: [{ id: "open", title: "Open", chat: "yes" }] },
+  "a live chat": { commands: [{ id: "open", title: "Open", chat: true, live: true }] },
+  "a resumable chat": { commands: [{ id: "open", title: "Open", chat: true, resumable: true }] },
+  "a choice without options": { settings: [{ ...CHOICE, options: undefined }] },
+  "a choice with an empty list of options": { settings: [{ ...CHOICE, options: [] }] },
+  "a choice with two equal options": { settings: [{ ...CHOICE, options: [CHOICE.options[0], CHOICE.options[0]] }] },
+  "a choice with an untitled option": { settings: [{ ...CHOICE, options: [{ id: "one" }] }] },
+  "a text with options": { settings: [{ ...CHOICE, type: "text" }] },
   "a delay that is too short": { commands: [{ id: "open", title: "Open", live: true, liveDelay: 0 }] },
   "a delay of a command that is not live": { commands: [{ id: "open", title: "Open", liveDelay: 1 }] },
   "an unknown field": { postinstall: "x" },
