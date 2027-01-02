@@ -1,6 +1,25 @@
 {
   "extensions": [
     {
+      "id": "ai",
+      "name": "AI",
+      "description": "Chat with ChatGPT, using your own API key.",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "sparkles"
+      },
+      "permissions": {
+        "servers": [
+          "api.openai.com"
+        ],
+        "send": true
+      },
+      "sha256": {
+        "manifest": "3f88654f99a8358d35a51e2d15a6f1c17ff93371f8dc2e4bb258644eb0f73793",
+        "main": "fe9c8c446e8cee5d5ba5013f661ff0ec1feac8ade73073556b8ea06371ab1b50"
+      }
+    },
+    {
       "id": "make",
       "name": "Make",
       "description": "Run your Make scenarios and see their output.",
